@@ -1,0 +1,10 @@
+v3 protocol (smoke=false, jobs=3) -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3
+
+[V3] Extensions: DAgger, hybrid, Double DQN
+  dagger  val 311 m [255, 362]
+  hybrid  val 363 m [260, 545]
+  dqn     val 47 m [7, 94]
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/v3_extensions.json
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/run_manifest.json
+
+Done in 2897.6 s

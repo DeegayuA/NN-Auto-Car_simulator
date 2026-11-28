@@ -11,13 +11,15 @@
  *   temp_report/figures/*.pdf       vector figures for the LaTeX route
  *
  * Every numeric value in the report is derived here or inside content.js from
- * the JSON in experiments/results/ — none is typed by hand.
+ * the JSON in experiments/results_v3/ (simulator v3) and experiments/results/
+ * (the v2.1 history) — none is typed by hand.
  *
  * Usage:  node temp_report/build.js [--no-pdf]
  */
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const vm = require("vm");
 const { execFileSync } = require("child_process");
 const { renderHtml } = require("./renderHtml");
 const { renderTex } = require("./renderTex");
@@ -25,8 +27,10 @@ const { renderReport } = require("./renderReport");
 const { buildContent } = require("./content");
 
 const ROOT = path.resolve(__dirname, "..");
-const RESULTS = path.join(ROOT, "experiments", "results");
-const FIGS = path.join(ROOT, "experiments", "figures");
+const RESULTS = path.join(ROOT, "experiments", "results"); // v2.1 history
+const RESULTS_V3 = path.join(ROOT, "experiments", "results_v3");
+const FIG_DIRS = [path.join(ROOT, "experiments", "figures"), path.join(ROOT, "experiments", "figures_v3")];
+const SHOTS = path.join(ROOT, "experiments", "screenshots_v3");
 const OUT = __dirname; // working files: HTML, LaTeX source, figure PDFs
 const DELIVER = path.join(ROOT, "reports"); // the two submitted PDFs
 
@@ -42,8 +46,17 @@ const NO_PDF = process.argv.includes("--no-pdf");
 // layout, the LaTeX source and the per-figure PDF conversions.
 const FAST = process.argv.includes("--fast");
 
-const readJson = (n) => JSON.parse(fs.readFileSync(path.join(RESULTS, n), "utf8"));
-const readSvg = (n) => fs.readFileSync(path.join(FIGS, n), "utf8");
+const readJson = (n, dir = RESULTS) => JSON.parse(fs.readFileSync(path.join(dir, n), "utf8"));
+const svgPath = {}; // figure file name -> source path, over both figure directories
+for (const dir of FIG_DIRS) for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".svg"))) svgPath[f] = path.join(dir, f);
+const readSvg = (n) => fs.readFileSync(svgPath[n], "utf8");
+
+/** Config.defaults() and the schema, read from core/config.js itself. */
+function configDefaults() {
+  const ctx = vm.createContext({});
+  const code = fs.readFileSync(path.join(ROOT, "core", "config.js"), "utf8");
+  return vm.runInContext(`${code}\n;({ defaults: Config.defaults(), actions: DRIVE_ACTIONS.length })`, ctx);
+}
 
 function gitInfo() {
   const run = (args) => {
@@ -103,29 +116,40 @@ function svgToPdf(file) {
 }
 
 function main() {
+  const v3 = (n) => readJson(n, RESULTS_V3);
+  const cfg = configDefaults();
   const data = {
+    // v2.1 history (the Milestone 2 defect and its repair)
     stats: readJson("dataset_stats.json"),
     e1: readJson("e1_fitness_signal.json"),
-    e2: readJson("e2_baselines.json"),
-    e2a: readJson("e2a_baseline_tuning.json"),
     e3: readJson("e3_training.json"),
-    e4: readJson("e4_ablations.json"),
     e5: readJson("e5_final.json"),
     manifest: readJson("run_manifest.json"),
-    verify: readJson("verification.json"),
+    // simulator v3
+    v3: {
+      world: v3("v0_world.json"),
+      v1: v3("v1_baselines.json"),
+      v2: v3("v2_ga_operators.json"),
+      v3: v3("v3_extensions.json"),
+      v4: v3("v4_heldout.json"),
+      v5: v3("v5_ablations.json"),
+      v6: v3("v6_routes.json"),
+      manifest: v3("run_manifest.json"),
+    },
+    cfg: cfg.defaults,
+    driveActions: cfg.actions,
+    bundleBytes: fs.statSync(path.join(ROOT, "maps", "bundled", "kadawatha.js")).size,
+    scriptCount: (fs.readFileSync(path.join(ROOT, "index.html"), "utf8").match(/<script src=/g) || []).length,
     git: gitInfo(),
     host: hostInfo(),
     svg: {},
   };
 
-  for (const f of fs.readdirSync(FIGS).filter((x) => x.endsWith(".svg"))) {
-    data.svg[f] = readSvg(f);
-  }
+  for (const f of Object.keys(svgPath)) data.svg[f] = readSvg(f);
 
-  // Real screenshots of the running application, inlined as data URIs so the
-  // HTML stays self-contained, and copied to report/figures/ for pdflatex.
+  // Screenshots of the running v3 application, inlined as data URIs so the
+  // HTML stays self-contained, and copied to temp_report/figures/ for pdflatex.
   data.png = {};
-  const SHOTS = path.join(ROOT, "experiments", "screenshots");
   if (fs.existsSync(SHOTS)) {
     fs.mkdirSync(path.join(OUT, "figures"), { recursive: true });
     for (const f of fs.readdirSync(SHOTS).filter((x) => x.endsWith(".png"))) {

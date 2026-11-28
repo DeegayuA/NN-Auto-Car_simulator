@@ -1,0 +1,11 @@
+v3 protocol (smoke=false, jobs=3) -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3
+
+[V2] GA operators
+  roulette    best-ever 1655 m [1652, 1658], val 299 m, distinct 77.91/100
+  tournament  best-ever 1505 m [1206, 1654], val 340 m, distinct 67.45/100
+  clone       best-ever 1506 m [1213, 1655], val 259 m, distinct 70.91/100
+  determinism: roulette identical, tournament identical, clone identical
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/v2_ga_operators.json
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/run_manifest.json
+
+Done in 1045.1 s

@@ -1,0 +1,223 @@
+{
+ "createdAt": "2026-10-04T04:52:15.670Z",
+ "smoke": false,
+ "command": "node experiments/v3/run.js",
+ "gitHead": "24674a48f1d7e522c5160686eaed330b872df914",
+ "workingTree": "uncommitted changes: 47 paths modified or untracked (git status --porcelain); the results describe the working tree, not the commit",
+ "node": "v24.16.0",
+ "host": {
+  "hostname": "Deeghayus-MacBook-Air.local",
+  "platform": "darwin arm64",
+  "cpus": 10,
+  "cpuModel": "Apple M5",
+  "memoryGB": 16
+ },
+ "simulator": "app sources loaded by tests/headless.js loadSim({ seed, bundles: ['kadawatha'] }) without simulation/pretrained.js; every network trained from scratch",
+ "defaults": "Config.defaults() (Milestone 1) unless an experiment varies a setting; speed limits are on (the app default): each road's limit is the car's top speed",
+ "caps": {
+  "trainingSeconds": 120,
+  "evalSeconds": 180,
+  "routeSeconds": 600,
+  "note": "the app default is no time limit; runs are capped so every experiment ends"
+ },
+ "determinism": "trainers run with { budgetMs: Infinity }; each training run is a fresh context seeded by its own seed",
+ "config": {
+  "masterSeed": 2026,
+  "poses": {
+   "nVal": 20,
+   "nTest": 40,
+   "seed": 22791
+  },
+  "bootstrapIterations": 2000,
+  "baselines": {
+   "fsm": {
+    "fsmBlock": [
+     0.35,
+     0.45,
+     0.55,
+     0.65,
+     0.75
+    ],
+    "fsmBrake": [
+     0.75,
+     0.85,
+     0.95
+    ],
+    "fsmAsymmetry": [
+     0.1,
+     0.25,
+     0.5
+    ]
+   },
+   "pid": {
+    "pidKp": [
+     0.8,
+     1.5,
+     2.2,
+     3.5,
+     5,
+     8
+    ],
+    "pidDeadband": [
+     0.02,
+     0.05,
+     0.08,
+     0.15
+    ],
+    "pidBrake": [
+     0.75,
+     0.85,
+     0.95
+    ]
+   },
+   "randomSeeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+   ]
+  },
+  "ga": {
+   "operators": [
+    "roulette",
+    "tournament",
+    "clone"
+   ],
+   "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+   ],
+   "population": 100,
+   "generations": 30,
+   "determinismSeed": 11
+  },
+  "dagger": {
+   "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+   ]
+  },
+  "hybrid": {
+   "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+   ],
+   "generations": 15
+  },
+  "dqn": {
+   "seeds": [
+    11,
+    22,
+    33
+   ],
+   "frames": 60000
+  },
+  "ablation": {
+   "seeds": [
+    11,
+    22,
+    33
+   ],
+   "population": 100,
+   "generations": 20
+  },
+  "route": {
+   "seeds": [
+    31,
+    32
+   ],
+   "generations": 45,
+   "snapshotGeneration": 10,
+   "validateFrom": 20,
+   "validation": {
+    "n": 20,
+    "seed": 7777,
+    "minKm": 1.5,
+    "maxKm": 3
+   },
+   "test": {
+    "n": 30,
+    "seed": 9001,
+    "minKm": 2,
+    "maxKm": 3
+   }
+  },
+  "jobs": 4,
+  "trims": [
+   "V3: Double DQN trains for 60,000 frames per seed instead of the 120,000 of tools/pretrain.js (about 18 CPU-minutes per seed); ε reaches its floor after about 11,000 frames (60,000 decisions by 16 cars deciding every 3 frames).",
+   "V6: the route champion is trained with 2 seeds (31, 32) instead of the 4 of tools/pretrain.js, to stay within the CPU budget; the best of the 2 on the 20 validation routes is kept, as tools/pretrain.js does with its 4.",
+   "V6: the GA-from-scratch arm is each route seed's best genome after generation 10 of the same run (a snapshot), not a separate run."
+  ],
+  "notes": [
+   "Champion of a GA run = EvolutionTrainer.bestNet: replaced only when a generation's best beats the stored fitness by more than 1 %, so bestFitness can sit slightly below the highest per-generation best in the history.",
+   "Training runs are capped at 120 s, so the best genomes at the training start reach a ceiling of about 1.65 km (the distance drivable in 120 s under the speed limits); best-ever training fitness then no longer separates the arms, the held-out poses do.",
+   "DAgger teacherProgress30 counts only runs the teacher drove alone (β = 1 for every decision); with β halving each iteration few such runs end, so it is mostly null; the teacher's own performance is the FSM (app defaults) arm of V1 and V4.",
+   "Runtimes were measured on a shared laptop with other workloads running (load average up to ~300 at times); wall and CPU seconds are indicative only."
+  ]
+ },
+ "trims": [
+  "V3: Double DQN trains for 60,000 frames per seed instead of the 120,000 of tools/pretrain.js (about 18 CPU-minutes per seed); ε reaches its floor after about 11,000 frames (60,000 decisions by 16 cars deciding every 3 frames).",
+  "V6: the route champion is trained with 2 seeds (31, 32) instead of the 4 of tools/pretrain.js, to stay within the CPU budget; the best of the 2 on the 20 validation routes is kept, as tools/pretrain.js does with its 4.",
+  "V6: the GA-from-scratch arm is each route seed's best genome after generation 10 of the same run (a snapshot), not a separate run."
+ ],
+ "notes": [
+  "Champion of a GA run = EvolutionTrainer.bestNet: replaced only when a generation's best beats the stored fitness by more than 1 %, so bestFitness can sit slightly below the highest per-generation best in the history.",
+  "Training runs are capped at 120 s, so the best genomes at the training start reach a ceiling of about 1.65 km (the distance drivable in 120 s under the speed limits); best-ever training fitness then no longer separates the arms, the held-out poses do.",
+  "DAgger teacherProgress30 counts only runs the teacher drove alone (β = 1 for every decision); with β halving each iteration few such runs end, so it is mostly null; the teacher's own performance is the FSM (app defaults) arm of V1 and V4.",
+  "Runtimes were measured on a shared laptop with other workloads running (load average up to ~300 at times); wall and CPU seconds are indicative only."
+ ],
+ "experiments": {
+  "V0": {
+   "file": "v0_world.json",
+   "wallSeconds": 4.28,
+   "cpuSeconds": 3.71
+  },
+  "V1": {
+   "file": "v1_baselines.json",
+   "wallSeconds": 277.55,
+   "cpuSeconds": 354.83,
+   "jobs": 16
+  },
+  "V2": {
+   "file": "v2_ga_operators.json",
+   "wallSeconds": 1041.78,
+   "cpuSeconds": 1512.39,
+   "jobs": 18
+  },
+  "V3": {
+   "file": "v3_extensions.json",
+   "wallSeconds": 2897.53,
+   "cpuSeconds": 4008.26,
+   "jobs": 13
+  },
+  "V4": {
+   "file": "v4_heldout.json",
+   "wallSeconds": 79.47,
+   "cpuSeconds": 268.39,
+   "jobs": 19
+  },
+  "V5": {
+   "file": "v5_ablations.json",
+   "wallSeconds": 2854.84,
+   "cpuSeconds": 2725.7,
+   "jobs": 27
+  },
+  "V6": {
+   "file": "v6_routes.json",
+   "wallSeconds": 1809.19,
+   "cpuSeconds": 1212.44,
+   "jobs": 7
+  }
+ },
+ "totalCpuSeconds": 10085.72
+}

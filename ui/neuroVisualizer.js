@@ -1,172 +1,161 @@
-class NeuroVisualizer {
-    static drawNetwork(ctx, network, baseNetwork = null) {
-        const margin = 50;
-        const left = margin;
-        const width = ctx.canvas.width - margin * 2;
-        
-        const maxNetHeight = ctx.canvas.height * 0.75; 
-        const top = (ctx.canvas.height - maxNetHeight) / 2 + 10;
-        const layerHeight = maxNetHeight / network.levels.length;
+/**
+ * neuroVisualizer.js — Live diagram of a NeuralNetwork, inputs left, actions
+ * right. Synapse colour = sign, opacity/width = |w| relative to the layer's
+ * strongest weight. Wide layers (> DENSE neurons) draw as dots and keep only
+ * about KEEP of their strongest synapses so big networks stay readable.
+ */
+const NetworkView = {
+   DENSE: 24,
+   KEEP: 300,
+   ALPHA: [0.06, 0.16, 0.34, 0.7],
+   WIDTH: [0.5, 0.8, 1.2, 1.8],
+   CLEAR_LINES: 120, // above this many synapses per layer, alpha fades so dense layers stay legible
+   FONT: "500 10px Inter, system-ui, sans-serif",
+   bins: new Uint32Array(64),
 
-        for (let i = 0; i < network.levels.length; i++) {
-            const layerBottom = ctx.canvas.height - margin - 35 - i * layerHeight;
-            const layerTop = layerBottom - layerHeight;
-            const isHidden = (i > 0 && i < network.levels.length - 1);
-            
-            // Hidden layers are much more subtle to focus on Input/Output
-            const opacityMultiplier = isHidden ? 0.2 : 1.0;
-            const baseLayer = baseNetwork ? baseNetwork.levels[i] : null;
-            NeuroVisualizer.drawSynapses(ctx, network.levels[i], left, layerTop, width, layerHeight, opacityMultiplier, baseLayer);
-        }
+   /**
+    * @param net {sizes, W, b, a} — W[l][j*sizes[l]+i] connects input i to output j
+    * @param opts {inputLabels, outputLabels, highlight} — highlight = active output index, or an
+    *   array of them (4-actuator networks can fire forward and left together)
+    */
+   draw(ctx, net, theme, { inputLabels = [], outputLabels = [], highlight = -1 } = {}) {
+      const active = [].concat(highlight).filter((i) => i >= 0);
+      const canvas = ctx.canvas;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
+      if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (!net) return;
 
-        for (let i = 0; i < network.levels.length; i++) {
-            const layerBottom = ctx.canvas.height - margin - 35 - i * layerHeight;
-            const layerTop = layerBottom - layerHeight;
-            const isAbsoluteInput = (i == 0);
-            const isAbsoluteOutput = (i == network.levels.length - 1);
+      ctx.font = this.FONT;
+      const labelW = (labels) => labels.reduce((m, s) => Math.max(m, ctx.measureText(s).width), 0);
+      const left = 12 + labelW(inputLabels) + (inputLabels.length ? 8 : 0);
+      const right = w - 12 - labelW(outputLabels) - (outputLabels.length ? 8 : 0);
+      const layout = this.layout(net.sizes, left, right, 14, h - 24);
 
-            NeuroVisualizer.drawNodes(ctx, network.levels[i], left, layerTop, width, layerHeight, {
-                isInput: isAbsoluteInput,
-                isOutput: isAbsoluteOutput,
-                isHidden: !isAbsoluteInput && !isAbsoluteOutput
-            });
-        }
-    }
+      for (let l = 0; l < net.W.length; l++) this.drawSynapses(ctx, net, l, layout, theme);
+      for (let l = 0; l < net.sizes.length; l++) this.drawNodes(ctx, net, l, layout[l], theme, l === net.sizes.length - 1 ? active : []);
 
-    static drawSynapses(ctx, layer, left, top, width, height, opacityMultiplier, baseLayer = null) {
-        const right = left + width;
-        const bottom = top + height;
-        const { inputs, outputs, weights } = layer;
+      this.drawLabels(ctx, layout[0], inputLabels, "right", theme, []);
+      this.drawLabels(ctx, layout[layout.length - 1], outputLabels, "left", theme, active);
 
-        ctx.lineCap = "round";
-        for (let i = 0; i < inputs.length; i++) {
-            for (let j = 0; j < outputs.length; j++) {
-                const weight = weights[i][j];
-                const baseWeight = baseLayer ? baseLayer.weights[i][j] : 0;
-                
-                // Show learning: The delta between current weight and start-of-generation weight
-                const learningDelta = weight - baseWeight;
-                const absDelta = Math.abs(learningDelta);
-                const absBase = Math.abs(baseWeight);
-                
-                // To show previous gen structure thinly (divided by 10) + this gen's learning dynamically
-                const visualWeight = (absBase * 0.1) + absDelta;
-                
-                // Ignore very weak connections to reduce visual clutter
-                if (visualWeight < 0.02) continue;
+      ctx.fillStyle = theme.netMuted;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      for (let l = 0; l < layout.length; l++) ctx.fillText(String(net.sizes[l]), layout[l].x, h - 6);
+   },
 
-                const x1 = NeuroVisualizer.#getNodeX(inputs, i, left, right);
-                const x2 = NeuroVisualizer.#getNodeX(outputs, j, left, right);
+   /** Column x and node y positions per layer. */
+   layout(sizes, left, right, top, bottom) {
+      return sizes.map((n, l) => {
+         const x = sizes.length > 1 ? left + ((right - left) * l) / (sizes.length - 1) : (left + right) / 2;
+         const step = n > 1 ? Math.min((bottom - top) / (n - 1), 22) : 0;
+         const y0 = (top + bottom) / 2 - (step * (n - 1)) / 2;
+         const r = n > this.DENSE ? 1.6 : Math.max(2.5, Math.min(6, step * 0.32 || 6));
+         return { x, y0, step, r, n };
+      });
+   },
 
-                // Linear scaling capped at a maximum thickness so lines never become massive blobs
-                ctx.lineWidth = 0.5 + Math.min(6, visualWeight * 4); 
-                
-                ctx.beginPath();
-                ctx.moveTo(x1, bottom);
-                ctx.lineTo(x2, top);
-                
-                const baseOpacity = 0.2 + visualWeight * 0.8;
-                const opacity = Math.min(1, baseOpacity * opacityMultiplier);
-                
-                // Positive = Cyan, Negative = Magenta. Color determined by the new weight state.
-                ctx.strokeStyle = weight > 0 ? `rgba(0, 255, 213, ${opacity})` : `rgba(255, 0, 170, ${opacity})`;
-                ctx.stroke();
-            }
-        }
-    }
+   drawSynapses(ctx, net, l, layout, theme) {
+      const W = net.W[l];
+      const nIn = net.sizes[l];
+      const from = layout[l];
+      const to = layout[l + 1];
+      let maxAbs = 0;
+      for (let k = 0; k < W.length; k++) maxAbs = Math.max(maxAbs, Math.abs(W[k]));
+      if (maxAbs === 0) return;
+      const dense = nIn > this.DENSE || net.sizes[l + 1] > this.DENSE;
+      const min = dense ? this.threshold(W, maxAbs) : 0;
 
-    static drawNodes(ctx, layer, left, top, width, height, info) {
-        const right = left + width;
-        const bottom = top + height;
-        const { inputs, outputs, biases } = layer;
-        
-        const nodeRadius = info.isHidden ? 8 : 18;
-        const opacity = info.isHidden ? 0.3 : 1.0;
+      const paths = [[], []].map(() => this.ALPHA.map(() => new Path2D()));
+      let drawn = 0;
+      for (let k = 0; k < W.length; k++) {
+         const a = Math.abs(W[k]);
+         if (a < min) continue;
+         drawn++;
+         const bucket = Math.min(3, Math.floor((a / maxAbs) * 4));
+         const i = k % nIn;
+         const j = (k - i) / nIn;
+         const path = paths[W[k] >= 0 ? 0 : 1][bucket];
+         path.moveTo(from.x, from.y0 + i * from.step);
+         path.lineTo(to.x, to.y0 + j * to.step);
+      }
+      const fade = Math.min(1, Math.sqrt(this.CLEAR_LINES / Math.max(1, drawn)));
+      ctx.lineCap = "round";
+      for (let s = 0; s < 2; s++) {
+         ctx.strokeStyle = s === 0 ? theme.netPos : theme.netNeg;
+         for (let b = 0; b < this.ALPHA.length; b++) {
+            ctx.globalAlpha = this.ALPHA[b] * fade;
+            ctx.lineWidth = this.WIDTH[b];
+            ctx.stroke(paths[s][b]);
+         }
+      }
+      ctx.globalAlpha = 1;
+   },
 
-        for (let i = 0; i < inputs.length; i++) {
-            const x = NeuroVisualizer.#getNodeX(inputs, i, left, right);
-            this.#drawHighFidelityNode(ctx, x, bottom, nodeRadius, inputs[i], null, opacity);
-            
-            if (info.isInput) {
-                ctx.save();
-                ctx.shadowBlur = 8;
-                ctx.shadowColor = "black";
-                ctx.fillStyle = "white";
-                ctx.font = "bold 13px Outfit";
-                ctx.textAlign = "center";
-                ctx.fillText("S" + (i + 1), x, bottom + 25);
-                ctx.restore();
-            }
-        }
+   /** |w| cut-off that keeps roughly KEEP of the strongest weights (64-bin histogram, O(n)). */
+   threshold(W, maxAbs) {
+      if (W.length <= this.KEEP) return 0;
+      const bins = this.bins.fill(0);
+      for (let k = 0; k < W.length; k++) bins[Math.min(63, Math.floor((Math.abs(W[k]) / maxAbs) * 64))]++;
+      let count = 0;
+      for (let i = 63; i >= 0; i--) {
+         count += bins[i];
+         if (count >= this.KEEP) return (i / 64) * maxAbs;
+      }
+      return 0;
+   },
 
-        for (let i = 0; i < outputs.length; i++) {
-            const x = NeuroVisualizer.#getNodeX(outputs, i, left, right);
-            this.#drawHighFidelityNode(ctx, x, top, nodeRadius, outputs[i], biases[i], opacity);
+   drawNodes(ctx, net, l, col, theme, active) {
+      const act = net.a && net.a[l];
+      let norm = 1;
+      if (act) for (let i = 0; i < act.length; i++) norm = Math.max(norm, Math.abs(act[i]));
+      const dots = col.n > this.DENSE;
 
-            if (info.isOutput) {
-                const labels = ["↑", "←", "→", "↓"];
-                const desc = ["FWD", "LFT", "RGT", "REV"];
-                if (labels[i]) {
-                    ctx.save();
-                    ctx.shadowBlur = 10;
-                    ctx.shadowColor = "black";
-                    ctx.fillStyle = outputs[i] > 0.5 ? "var(--neon-cyan)" : "white";
-                    ctx.font = "bold 20px Outfit";
-                    ctx.textAlign = "center";
-                    ctx.fillText(labels[i], x, top - 20);
-                    
-                    ctx.font = "bold 10px Outfit";
-                    ctx.fillStyle = outputs[i] > 0.5 ? "var(--neon-cyan)" : "rgba(255, 255, 255, 0.6)";
-                    ctx.fillText(desc[i], x, top - 36);
-                    ctx.restore();
-                }
-            }
-        }
-    }
-
-    static #drawHighFidelityNode(ctx, x, y, radius, val, bias = null, globalOpacity = 1.0) {
-        const color = val > 0.5 ? "0, 255, 213" : "255, 0, 170";
-        const alpha = Math.abs(val) * globalOpacity;
-        
-        const g1 = ctx.createRadialGradient(x, y, radius * 0.1, x, y, radius * 2.8);
-        g1.addColorStop(0, `rgba(${color}, ${alpha * 0.45})`);
-        g1.addColorStop(1, `rgba(${color}, 0)`);
-        ctx.beginPath();
-        ctx.arc(x, y, radius * 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = g1;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(5, 6, 8, ${globalOpacity})`;
-        ctx.fill();
-        
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${color}, ${0.3 + alpha * 0.7})`;
-        ctx.lineWidth = radius < 12 ? 1.5 : 3.5;
-        ctx.stroke();
-
-        if (alpha > 0.05) {
-            const innerRadius = radius * 0.65 * Math.min(1, alpha * 2);
-            ctx.beginPath();
-            ctx.arc(x, y, innerRadius, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${color}, ${globalOpacity})`;
+      for (let i = 0; i < col.n; i++) {
+         const y = col.y0 + i * col.step;
+         const v = act ? act[i] / norm : 0;
+         ctx.beginPath();
+         ctx.arc(col.x, y, col.r, 0, Math.PI * 2);
+         if (!dots) {
+            ctx.fillStyle = theme.netNode;
             ctx.fill();
-        }
-
-        if (bias !== null && globalOpacity > 0.5) {
-            ctx.beginPath();
-            ctx.arc(x, y, radius * 1.2, 0, Math.PI * 2);
-            ctx.strokeStyle = bias > 0 ? "rgba(0, 255, 213, 0.35)" : "rgba(255, 0, 170, 0.35)";
-            ctx.lineWidth = 2;
-            ctx.setLineDash([4, 4]);
+         }
+         ctx.globalAlpha = dots ? 0.2 + 0.8 * Math.abs(v) : Math.abs(v);
+         ctx.fillStyle = v >= 0 ? theme.netPos : theme.netNeg;
+         ctx.fill();
+         ctx.globalAlpha = 1;
+         if (!dots) {
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = theme.netNodeEdge;
             ctx.stroke();
-            ctx.setLineDash([]);
-        }
-    }
+         }
+         if (active.includes(i)) {
+            ctx.beginPath();
+            ctx.arc(col.x, y, col.r + 3, 0, Math.PI * 2);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = theme.netPos;
+            ctx.stroke();
+         }
+      }
+   },
 
-    static #getNodeX(nodes, index, left, right) {
-        return linearInterpolation(left, right, nodes.length == 1 ? 0.5 : index / (nodes.length - 1));
-    }
-}
+   drawLabels(ctx, col, labels, align, theme, active) {
+      if (!labels.length) return;
+      const every = Math.max(1, Math.ceil(10 / (col.step || 10))); // skip labels that would overlap
+      const x = align === "right" ? col.x - col.r - 6 : col.x + col.r + (active.length ? 8 : 6);
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      for (let i = 0; i < Math.min(labels.length, col.n); i += every) {
+         const on = active.includes(i);
+         ctx.font = on ? "700 10px Inter, system-ui, sans-serif" : this.FONT;
+         ctx.fillStyle = on ? theme.netText : theme.netMuted;
+         ctx.fillText(labels[i], x, col.y0 + i * col.step);
+      }
+      ctx.font = this.FONT;
+   },
+};

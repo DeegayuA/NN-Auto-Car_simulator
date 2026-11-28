@@ -130,9 +130,9 @@ function main() {
 
   const stats = {
     generatedBy: "experiments/datasetStats.js",
-    sourceFile: "simulation/simulationData.js",
+    sourceFile: "experiments/legacy_v2.1/simulation/simulationData.js",
     sourceBytes: fs.statSync(
-      path.resolve(__dirname, "..", "simulation", "simulationData.js")
+      path.resolve(__dirname, "legacy_v2.1", "simulation", "simulationData.js")
     ).size,
     loadMs,
     world: {

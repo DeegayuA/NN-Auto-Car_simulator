@@ -1,0 +1,11 @@
+v3 protocol (smoke=false, jobs=2) -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3
+
+[V6] Route following
+  Autopilot (privileged)                             arrivals 30/30, route driven 100%
+  Route champion (trained here)                      arrivals 17/30, route driven 75%
+  GA from scratch, 10 generations                    arrivals 1/30, route driven 17%
+  Shipped route champion (simulation/pretrained.js)  arrivals 17/30, route driven 75%
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/v6_routes.json
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/run_manifest.json
+
+Done in 1809.3 s

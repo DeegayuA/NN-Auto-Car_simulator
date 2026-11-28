@@ -1,0 +1,19 @@
+v3 protocol (smoke=false, jobs=4) -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3
+
+[V4] Held-out comparison on the test poses
+  GA roulette (Milestone 1)    514 m [392, 657], collisions 96%
+  GA tournament                550 m [434, 679], collisions 91%
+  GA clone-and-mutate (v2.1)   493 m [372, 633], collisions 78%
+  DAgger (FSM teacher)         482 m [333, 652], collisions 97%
+  Hybrid (DAgger → GA)         528 m [398, 668], collisions 98%
+  Double DQN                   66 m [43, 91], collisions 30%
+  FSM (tuned)                  1009 m [809, 1196], collisions 83%
+  PID (tuned)                  755 m [560, 952], collisions 90%
+  FSM (app defaults)           947 m [759, 1137], collisions 80%
+  PID (app defaults)           61 m [50, 75], collisions 100%
+  Random network               43 m [28, 62], collisions 21%
+  Autopilot (privileged)       1746 m [1633, 1852], collisions 0%
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/v4_heldout.json
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/run_manifest.json
+
+Done in 79.5 s

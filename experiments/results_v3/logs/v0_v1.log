@@ -1,0 +1,18 @@
+v3 protocol (smoke=false, jobs=2) -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3
+
+[V0] World statistics
+  5432 nodes, 5671 segments, 230.76 km; 523 one-way; 5 levels; 36622 borders; poses 20+40 of 3075
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/v0_world.json
+
+[V1] Baselines on the validation poses
+  FSM (app defaults)       615 m [426, 842], collisions 90%
+  FSM (tuned)              1020 m [723, 1359], collisions 75%
+  PID (app defaults)       51 m [31, 74], collisions 100%
+  PID (tuned)              604 m [412, 847], collisions 85%
+  Random network           49 m [18, 105], collisions 21%
+  Autopilot (privileged)   1729 m [1561, 1898], collisions 0%
+  tuned FSM {"fsmBlock":0.55,"fsmBrake":0.75,"fsmAsymmetry":0.5}; tuned PID {"pidKp":8,"pidDeadband":0.05,"pidBrake":0.75}
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/v1_baselines.json
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/run_manifest.json
+
+Done in 282.1 s

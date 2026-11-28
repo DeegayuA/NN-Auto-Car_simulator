@@ -1,277 +1,221 @@
-class AutonomousVehicle{
-    constructor(x,y,width,height,controlType,angle=0,maxSpeed=3,color="#00ffd5"){
-        this.startX = x;
-        this.startY = y;
-        this.center = new GeoPoint(x,y);
-        this.width=width;
-        this.height=height;
+/**
+ * autonomousVehicle.js — Kinematic car with four binary actuators.
+ *
+ * Actuators (Milestone 1): forward, left, right, reverse. Left and right
+ * together cancel; forward overrides reverse. The car is drawn with the
+ * original sprite (assets/vehicleSprite.png), tinted for the lead car.
+ */
 
-        this.speed=0;
-        this.acceleration=0.2;
-        this.maxSpeed=maxSpeed;
-        this.friction=0.05;
-        this.angle=angle;
-        this.damaged=false;
+/**
+ * Kinematic parameters in pixels / frame (60 fps) from the config.
+ * The returned object is shared by every car of a task, so live config
+ * changes can update it in place.
+ * @param cfg {object}
+ * @returns {object}
+ */
+function vehicleParams(cfg) {
+   const ppm = cfg?.world?.pixelsPerMeter || 10;
+   const v = cfg?.vehicle || {};
+   const kmh = (x) => (x / 3.6) * ppm / 60;
+   const mps2 = (x) => (x * ppm) / 3600;
+   return {
+      ppm,
+      maxSpeed: kmh(v.maxSpeedKmh ?? 60),
+      maxReverse: kmh(v.maxReverseKmh ?? 15),
+      accel: mps2(v.accelMps2 ?? 4),
+      brake: mps2(v.brakeMps2 ?? 7),
+      drag: mps2(v.dragMps2 ?? 0.8),
+      turnRate: ((v.turnRateDegS ?? 150) * Math.PI / 180) / 60,
+      width: (v.widthM ?? 3) * ppm,
+      length: (v.lengthM ?? 5) * ppm,
+   };
+}
 
-        this.survivalScore = 0;
-        this.maxForwardDisplacement = 0;
+class AutonomousVehicle {
+   static #sprite = null;
+   static #tints = new Map();
 
-        // Optimized Background Stuck Detection
-        this.fitnessHistory = [];
-        this.stuckCheckCounter = 0;
-        this.isStagnant = false;
+   /**
+    * @param pose {{ x: number, y: number, heading: number }}
+    * @param params {object} from vehicleParams(cfg)
+    * @param lidarOpts {object} LidarArray options
+    */
+   constructor(pose, params, lidarOpts = {}) {
+      this.x = pose.x;
+      this.y = pose.y;
+      this.heading = pose.heading;
+      this.speed = 0;
+      this.alive = true;
+      this.cause = null;
+      this.params = params;
+      this.controls = { forward: false, left: false, right: false, reverse: false };
+      this.action = -1; // last DRIVE_ACTIONS index, -1 when set via setControls
+      this.speedCap = Infinity; // px/frame; the road's limit when speed limits are obeyed
+      this.segHint = -1; // road segment the car is on (set by its episode tracker)
+      this.level = 0; // road level the car is on (bridges > 0, tunnels < 0); it only meets borders of its level
+      this.lidar = new LidarArray(lidarOpts);
+      this.polygon = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+      this.#updatePolygon();
+   }
 
-        // Velocity Oscillation Detection (forward/backward loop)
-        this.velocitySignHistory = [];
-        this.oscillationCounter = 0;
+   /** Set the four actuators, applying the Milestone 1 conflict rules. */
+   setControls(forward, left, right, reverse) {
+      const c = this.controls;
+      c.left = !!left && !right;
+      c.right = !!right && !left;
+      c.forward = !!forward;
+      c.reverse = !!reverse && !forward;
+      this.action = -1;
+   }
 
-        this.hasAI=controlType=="AI";
+   /** Set the actuators from a DRIVE_ACTIONS combination. */
+   setAction(index) {
+      const a = DRIVE_ACTIONS[index] || DRIVE_ACTIONS[3];
+      this.setControls(a.forward, a.left, a.right, a.reverse);
+      this.action = index;
+   }
 
-        if(controlType!="DUMMY"){
-            this.lidar=new LidarArray(this);
-            this.brain=new BrainArchitecture(
-                [this.lidar.beamCount,12,10,4] 
-            );
-        }
-        this.steering=new SteeringModule(controlType);
+   /**
+    * Advance one frame: pedals, steering, motion, then collision.
+    * @param borderGrid {SpatialGrid}
+    */
+   step(borderGrid) {
+      if (!this.alive) return;
+      const p = this.params;
+      const c = this.controls;
 
-        this.img=new Image();
-        this.img.src="assets/vehicleSprite.png"
+      if (c.forward) {
+         this.speed += p.accel;
+      } else if (c.reverse) {
+         this.speed -= this.speed > 0 ? p.brake : p.accel * 0.5;
+      } else if (this.speed > 0) {
+         this.speed = Math.max(0, this.speed - p.drag);
+      } else if (this.speed < 0) {
+         this.speed = Math.min(0, this.speed + p.drag);
+      }
+      // Over the top speed (a slower road just began): brake down to it, don't jump.
+      const top = this.topSpeed;
+      this.speed = this.speed > top ? Math.max(top, this.speed - p.brake) : Math.max(this.speed, -p.maxReverse);
 
-        this.mask=document.createElement("canvas");
-        this.mask.width=width;
-        this.mask.height=height;
+      // Steering flips when reversing, as on a real car.
+      if (this.speed !== 0) {
+         const steer = c.left ? -1 : c.right ? 1 : 0;
+         this.heading = wrapAngle(this.heading + steer * p.turnRate * Math.sign(this.speed));
+      }
 
-        const maskCtx=this.mask.getContext("2d");
-        this.img.onload=()=>{
-            maskCtx.fillStyle=color;
-            maskCtx.rect(0,0,this.width,this.height);
-            maskCtx.fill();
+      this.x += Math.cos(this.heading) * this.speed;
+      this.y += Math.sin(this.heading) * this.speed;
+      this.#updatePolygon();
 
-            maskCtx.globalCompositeOperation="destination-atop";
-            maskCtx.drawImage(this.img,0,0,this.width,this.height);
-        }
-    }
+      if (borderGrid && this.#touchesBorder(borderGrid)) {
+         this.alive = false;
+         this.cause = "collision";
+         return;
+      }
+      if (borderGrid) this.lidar.scan(this.x, this.y, this.heading, borderGrid, this.level);
+   }
 
-    update(roadBorders,traffic){
-        if(!this.damaged){
-            this.#move();
-            
-            // ROUTE-BASED FITNESS: Use pathfinding distance along the road
-            if (typeof routeDiscovery !== 'undefined' && routeDiscovery) {
-                // Strictly use navScore. Driving off-map will cause score to drop/freeze, triggering elimination.
-                this.survivalScore = routeDiscovery.getScoreAtLocation(this.center);
-            } else {
-                const distFromOrigin = calcDist(this.center, new GeoPoint(this.startX, this.startY));
-                this.survivalScore = distFromOrigin; 
-            }
-            
-            // Tracking peak progress
-            if(this.survivalScore > this.maxForwardDisplacement){
-                this.maxForwardDisplacement = this.survivalScore;
-            }
+   #updatePolygon() {
+      const cos = Math.cos(this.heading), sin = Math.sin(this.heading);
+      const hl = this.params.length / 2, hw = this.params.width / 2;
+      const q = this.polygon;
+      q[0].x = this.x + cos * hl + sin * hw; q[0].y = this.y + sin * hl - cos * hw;
+      q[1].x = this.x + cos * hl - sin * hw; q[1].y = this.y + sin * hl + cos * hw;
+      q[2].x = this.x - cos * hl - sin * hw; q[2].y = this.y - sin * hl + cos * hw;
+      q[3].x = this.x - cos * hl + sin * hw; q[3].y = this.y - sin * hl - cos * hw;
+   }
 
-            // VELOCITY OSCILLATION DETECTION: +/-/+/- means looping
-            const currentSign = this.speed > 0.1 ? 1 : (this.speed < -0.1 ? -1 : 0);
-            if (currentSign !== 0) {
-                this.velocitySignHistory.push(currentSign);
-                if (this.velocitySignHistory.length > 20) this.velocitySignHistory.shift();
+   #touchesBorder(borderGrid) {
+      const r = Math.hypot(this.params.length, this.params.width) / 2 + 2;
+      const nearby = borderGrid.query(this.x - r, this.y - r, this.x + r, this.y + r);
+      const q = this.polygon;
+      for (let i = 0; i < nearby.length; i++) {
+         const b = nearby[i];
+         if ((b.level || 0) !== this.level) continue;
+         for (let k = 0; k < 4; k++) {
+            if (calculateIntersection(q[k], q[(k + 1) % 4], b.p1, b.p2)) return true;
+         }
+      }
+      return false;
+   }
 
-                if (this.velocitySignHistory.length >= 8) {
-                    let signChanges = 0;
-                    for (let k = 1; k < this.velocitySignHistory.length; k++) {
-                        if (this.velocitySignHistory[k] !== this.velocitySignHistory[k-1]) signChanges++;
-                    }
-                    // 4+ sign changes in 20 frames = oscillating
-                    if (signChanges >= 4) {
-                        this.damaged = true;
-                        this.isStagnant = true;
-                    }
-                }
-            }
+   /** px/frame: the road's limit when speed limits are obeyed, else the car's own maximum. */
+   get topSpeed() {
+      return Number.isFinite(this.speedCap) ? this.speedCap : this.params.maxSpeed;
+   }
 
-            // ZERO-VELOCITY & REVERSING IMMEDIATE ELIMINATION
-            // 0.5 speed = 5.0 km/h on UI. If it's crawling slower than this for 15 frames, kill it.
-            if (Math.abs(this.speed) < 0.5) {
-                this.zeroSpeedCounter = (this.zeroSpeedCounter || 0) + 1;
-                if (this.zeroSpeedCounter > 15) {
-                    this.damaged = true;
-                    this.isStagnant = true;
-                }
-            } else {
-                this.zeroSpeedCounter = 0;
-            }
+   /** Speed in real-world km/h. */
+   speedKmh() {
+      return (this.speed * 60 / this.params.ppm) * 3.6;
+   }
 
-            // If driving purely in reverse for 20 frames, eliminate instantly
-            if (this.speed < -0.5) {
-                this.reverseCounter = (this.reverseCounter || 0) + 1;
-                if (this.reverseCounter > 20) {
-                    this.damaged = true;
-                    this.isStagnant = true;
-                }
-            } else {
-                this.reverseCounter = 0;
-            }
+   // ---- drawing -------------------------------------------------------
 
-            // ULTRA-FAST STUCK DETECTION (Every 30 frames)
-            this.stuckCheckCounter++;
-            if (this.stuckCheckCounter >= 30) { 
-                this.stuckCheckCounter = 0;
-                
-                this.fitnessHistory.push(this.survivalScore);
-                
-                if (this.fitnessHistory.length > 2) { 
-                    const pastScore = this.fitnessHistory.shift();
-                    // PROGRESS CHECK: Must make strictly positive forward progress (> 15 units in 0.5s)
-                    const progressMade = this.survivalScore - pastScore;
-                    if (progressMade < 15) {
-                        this.damaged = true; 
-                        this.isStagnant = true;
-                    }
-                }
-            }
+   static #loadedSprite() {
+      if (AutonomousVehicle.#sprite === null) {
+         if (typeof Image === "undefined") return null;
+         const img = new Image();
+         img.src = "assets/vehicleSprite.png";
+         AutonomousVehicle.#sprite = img;
+      }
+      const img = AutonomousVehicle.#sprite;
+      return img.complete && img.naturalWidth > 0 ? img : null;
+   }
 
-            this.polygon=this.#createPolygon();
-            
-            // Only check for new collision damage if not already damaged by stuck/loop detection
-            if (!this.damaged) {
-                this.damaged=this.#assessDamage(roadBorders,traffic);
-            }
-        }
-        if(this.lidar){
-            this.lidar.scanEnvironment(roadBorders,traffic);
-            const offsets=this.lidar.returns.map(
-                s=>s==null?0:1-s.offset
-            );
-            const outputs=BrainArchitecture.processSignals(offsets,this.brain);
+   /** Sprite recoloured with the original mask technique, cached per colour. */
+   static #tinted(color) {
+      const cached = AutonomousVehicle.#tints.get(color);
+      if (cached) return cached;
+      const img = AutonomousVehicle.#loadedSprite();
+      if (!img || typeof document === "undefined") return null;
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext("2d");
+      g.fillStyle = color;
+      g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = "destination-atop";
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = "multiply";
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(img, 0, 0);
+      AutonomousVehicle.#tints.set(color, c);
+      return c;
+   }
 
-            if(this.hasAI){
-                let fwd = outputs[0];
-                let lft = outputs[1];
-                let rgt = outputs[2];
-                let rev = outputs[3];
+   /**
+    * @param ctx {CanvasRenderingContext2D}
+    * @param theme {object}
+    * @param opts {{ isLead?: boolean, showSensors?: boolean }}
+    */
+   draw(ctx, theme, { isLead = false, showSensors = false } = {}) {
+      if (showSensors && this.alive) this.lidar.draw(ctx, theme);
 
-                if (lft && rgt) { lft = 0; rgt = 0; }
-                if (fwd && rev) { rev = 0; } 
+      const w = this.params.width, l = this.params.length;
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.heading + Math.PI / 2); // the sprite's nose points up
 
-                this.steering.forward = fwd;
-                this.steering.left = lft;
-                this.steering.right = rgt;
-                this.steering.reverse = rev;
-            }
-        }
-    }
+      if (!this.alive) {
+         ctx.fillStyle = theme.agentDead;
+         ctx.fillRect(-w / 2, -l / 2, w, l);
+         ctx.restore();
+         return;
+      }
 
-    #assessDamage(roadBorders,traffic){
-        for(let i=0;i<roadBorders.length;i++){
-            if(doPolygonSegmentIntersect(this.polygon.points, roadBorders[i])){
-                return true;
-            }
-        }
-        for(let i=0;i<traffic.length;i++){
-            if(doPolygonsIntersect(this.polygon.points,traffic[i].polygon.points)){
-                return true;
-            }
-        }
-        return false;
-    }
-
-    #createPolygon(){
-        const points=[];
-        const rad=Math.hypot(this.width,this.height)/2;
-        const alpha=Math.atan2(this.width,this.height);
-        points.push(new GeoPoint(
-            this.center.x-Math.sin(this.angle-alpha)*rad,
-            this.center.y-Math.cos(this.angle-alpha)*rad
-        ));
-        points.push(new GeoPoint(
-            this.center.x-Math.sin(this.angle+alpha)*rad,
-            this.center.y-Math.cos(this.angle+alpha)*rad
-        ));
-        points.push(new GeoPoint(
-            this.center.x-Math.sin(Math.PI+this.angle-alpha)*rad,
-            this.center.y-Math.cos(Math.PI+this.angle-alpha)*rad
-        ));
-        points.push(new GeoPoint(
-            this.center.x-Math.sin(Math.PI+this.angle+alpha)*rad,
-            this.center.y-Math.cos(Math.PI+this.angle+alpha)*rad
-        ));
-        return new GeoPolygon(points);
-    }
-
-    #move(){
-        if(this.steering.forward){
-            this.speed+=this.acceleration;
-        }
-        if(this.steering.reverse){
-            this.speed-=this.acceleration;
-        }
-
-        if(this.speed>this.maxSpeed){
-            this.speed=this.maxSpeed;
-        }
-        if(this.speed<-this.maxSpeed/2){
-            this.speed=-this.maxSpeed/2;
-        }
-
-        if(this.speed>0){
-            this.speed-=this.friction;
-        }
-        if(this.speed<0){
-            this.speed+=this.friction;
-        }
-        if(Math.abs(this.speed)<this.friction){
-            this.speed=0;
-        }
-
-        if(this.speed!=0){
-            const flip=this.speed>0?1:-1;
-            if(this.steering.left){
-                this.angle+=0.07*flip; 
-            }
-            if(this.steering.right){
-                this.angle-=0.07*flip;
-            }
-        }
-
-        this.center.x-=Math.sin(this.angle)*this.speed;
-        this.center.y-=Math.cos(this.angle)*this.speed;
-    }
-
-    draw(ctx, drawLidar=false, isLead=false){
-        if(this.lidar && drawLidar){
-            this.lidar.draw(ctx);
-        }
-
-        ctx.save();
-        ctx.translate(this.center.x,this.center.y);
-        ctx.rotate(-this.angle);
-        
-        if(!isLead){
-            ctx.fillStyle = this.damaged ? "rgba(255, 0, 170, 0.4)" : "rgba(0, 255, 213, 0.25)";
-            ctx.beginPath();
-            ctx.rect(-this.width/2, -this.height/2, this.width, this.height);
-            ctx.fill();
-            if(!this.damaged) {
-                ctx.strokeStyle = "rgba(0, 255, 213, 0.5)";
-                ctx.lineWidth = 1;
-                ctx.stroke();
-            }
-        } else {
-            if(!this.damaged){
-                ctx.drawImage(this.mask,
-                    -this.width/2,
-                    -this.height/2,
-                    this.width,
-                    this.height);
-                ctx.globalCompositeOperation="multiply";
-            }
-            ctx.drawImage(this.img,
-                -this.width/2,
-                -this.height/2,
-                this.width,
-                this.height);
-        }
-        ctx.restore();
-    }
+      const img = isLead
+         ? AutonomousVehicle.#tinted(theme.lead)
+         : AutonomousVehicle.#loadedSprite();
+      if (img) {
+         if (!isLead) ctx.globalAlpha = 0.5;
+         ctx.drawImage(img, -w / 2, -l / 2, w, l);
+      } else {
+         ctx.fillStyle = isLead ? theme.lead : theme.agentAlive;
+         ctx.beginPath();
+         ctx.roundRect(-w / 2, -l / 2, w, l, Math.min(4, w * 0.2));
+         ctx.fill();
+      }
+      ctx.restore();
+   }
 }

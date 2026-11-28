@@ -8,16 +8,18 @@ class NodeGraph {
       // Preserve the OpenStreetMap node id and the one-way tag: GeoPoint's
       // constructor only carries x/y, so a plain `new GeoPoint(i.x, i.y)`
       // silently discards every attribute the map file supplies.
+      const byCoord = new Map();
       const points = info.points.map((i) => {
          const p = new GeoPoint(i.x, i.y);
          if (i.id !== undefined) p.id = i.id;
+         byCoord.set(`${i.x},${i.y}`, p);
          return p;
       });
-      const segments = info.segments.map((i) => new LineSegment(
-         points.find((p) => p.equals(i.p1)),
-         points.find((p) => p.equals(i.p2)),
-         i.oneWay
-      ));
+      const segments = info.segments.map((i) => {
+         const { p1, p2, oneWay, ...attrs } = i;
+         const seg = new LineSegment(byCoord.get(`${p1.x},${p1.y}`), byCoord.get(`${p2.x},${p2.y}`), oneWay);
+         return Object.assign(seg, attrs);
+      });
       return new NodeGraph(points, segments);
    }
 
