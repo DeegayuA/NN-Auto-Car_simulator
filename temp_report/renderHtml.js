@@ -141,6 +141,7 @@ table.data tr.grp td { font-style: italic; text-align: left; padding-top: 5pt; }
 ul, ol { margin: 3pt 0; padding-left: 14pt; }
 li { margin-bottom: 1.5pt; }
 code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 8.3pt; }
+table.data code { font-size: 0.92em; }
 .eq { display: block; text-align: center; margin: 5pt 0; text-indent: 0; break-inside: avoid; }
 .eq .num { float: right; font-style: normal; }
 .callout {

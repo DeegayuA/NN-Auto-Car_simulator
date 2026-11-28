@@ -1,0 +1,4975 @@
+{
+ "meta": {
+  "wallSeconds": 1809.19,
+  "cpuSeconds": 1212.44,
+  "jobs": 7
+ },
+ "config": {
+  "routes": {
+   "n": 30,
+   "seed": 9001,
+   "minKm": 2,
+   "maxKm": 3
+  },
+  "maxSeconds": 600,
+  "training": {
+   "seeds": [
+    31,
+    32
+   ],
+   "generations": 45,
+   "snapshotGeneration": 10,
+   "validateFrom": 20,
+   "validation": {
+    "n": 20,
+    "seed": 7777,
+    "minKm": 1.5,
+    "maxKm": 3
+   },
+   "test": {
+    "n": 30,
+    "seed": 9001,
+    "minKm": 2,
+    "maxKm": 3
+   },
+   "settings": "tools/pretrain.js routeConfig: destination task, new start and destination every generation, route + speed inputs, tanh, σ 0.2 fixed, rate 0.05, 5 elites"
+  },
+  "measures": "arrivals = runs ending at the destination (per seed for multi-seed arms); share = progress along the route / route length, capped at 1; progress in metres; comparisons on the per-route share",
+  "shipped": {
+   "included": true,
+   "meta": {
+    "head": "actuators4",
+    "inputSpec": {
+     "rays": 5,
+     "spreadDeg": 90,
+     "rangeM": 22,
+     "speed": true,
+     "guidance": "route",
+     "size": 9
+    },
+    "trainedBy": "neuroevolution, route following (pretrained)",
+    "generation": 25,
+    "seed": 32,
+    "validation": {
+     "routes": 20,
+     "arrivals": 14,
+     "progress": 0.854
+    },
+    "map": "kadawatha",
+    "createdAt": "2026-10-04"
+   }
+  }
+ },
+ "routes": [
+  {
+   "id": "R1",
+   "start": {
+    "x": 14634.919393812752,
+    "y": -18184.657378977878
+   },
+   "goal": {
+    "x": 10787.00347664252,
+    "y": 1233.672642818853
+   },
+   "km": 2.486
+  },
+  {
+   "id": "R2",
+   "start": {
+    "x": -9430.189387663531,
+    "y": 2970.3408108168674
+   },
+   "goal": {
+    "x": 14360.904822097533,
+    "y": -492.49683111634374
+   },
+   "km": 2.953
+  },
+  {
+   "id": "R3",
+   "start": {
+    "x": 104.74427983277113,
+    "y": -5490.912923946823
+   },
+   "goal": {
+    "x": -14240.360508488346,
+    "y": 4385.3462021673795
+   },
+   "km": 2.745
+  },
+  {
+   "id": "R4",
+   "start": {
+    "x": -19474.25980776688,
+    "y": -13815.853559880336
+   },
+   "goal": {
+    "x": -7730.194145552814,
+    "y": -111.0163079474945
+   },
+   "km": 2.309
+  },
+  {
+   "id": "R5",
+   "start": {
+    "x": 20529.989337104555,
+    "y": -8162.526711095748
+   },
+   "goal": {
+    "x": 4767.522078618201,
+    "y": -2827.3849297873444
+   },
+   "km": 2.944
+  },
+  {
+   "id": "R6",
+   "start": {
+    "x": -1162.7940938538618,
+    "y": -3983.664883322203
+   },
+   "goal": {
+    "x": 19508.732608719336,
+    "y": -14427.455112574644
+   },
+   "km": 2.858
+  },
+  {
+   "id": "R7",
+   "start": {
+    "x": -15611.759244039844,
+    "y": 4911.894846296655
+   },
+   "goal": {
+    "x": 5374.8842160152735,
+    "y": -1147.6488227540578
+   },
+   "km": 2.641
+  },
+  {
+   "id": "R8",
+   "start": {
+    "x": -17599.80125569068,
+    "y": -20645.574489376493
+   },
+   "goal": {
+    "x": -1525.9738911213356,
+    "y": -13442.767017544147
+   },
+   "km": 2.448
+  },
+  {
+   "id": "R9",
+   "start": {
+    "x": 10595.966704672814,
+    "y": -21759.54281561362
+   },
+   "goal": {
+    "x": -2274.98388372715,
+    "y": -14433.758007062659
+   },
+   "km": 2.57
+  },
+  {
+   "id": "R10",
+   "start": {
+    "x": -1781.4261854006165,
+    "y": -12516.797022055132
+   },
+   "goal": {
+    "x": -11584.849937277395,
+    "y": -19594.527570437724
+   },
+   "km": 2.009
+  },
+  {
+   "id": "R11",
+   "start": {
+    "x": -12639.253589655358,
+    "y": 5335.831352556264
+   },
+   "goal": {
+    "x": -16685.60909182165,
+    "y": -15871.483429544514
+   },
+   "km": 2.7
+  },
+  {
+   "id": "R12",
+   "start": {
+    "x": 2387.572935562378,
+    "y": 5053.0964808210065
+   },
+   "goal": {
+    "x": 10767.004832491073,
+    "y": 842.9049133320336
+   },
+   "km": 2.628
+  },
+  {
+   "id": "R13",
+   "start": {
+    "x": -8781.283105523653,
+    "y": -12877.055988887321
+   },
+   "goal": {
+    "x": 2690.6463106511096,
+    "y": -3018.347310054948
+   },
+   "km": 2.367
+  },
+  {
+   "id": "R14",
+   "start": {
+    "x": 8567.37495600288,
+    "y": -12880.152138253821
+   },
+   "goal": {
+    "x": -10684.358501997265,
+    "y": -12363.206029025443
+   },
+   "km": 2.565
+  },
+  {
+   "id": "R15",
+   "start": {
+    "x": -26505.053856970746,
+    "y": 4089.120888852848
+   },
+   "goal": {
+    "x": -19474.25980776688,
+    "y": -13815.853559880336
+   },
+   "km": 2.943
+  },
+  {
+   "id": "R16",
+   "start": {
+    "x": -6747.71931825088,
+    "y": -5725.442928722785
+   },
+   "goal": {
+    "x": 5592.438527179174,
+    "y": -10955.124862700219
+   },
+   "km": 2.559
+  },
+  {
+   "id": "R17",
+   "start": {
+    "x": 2276.751719662962,
+    "y": -13967.78633122356
+   },
+   "goal": {
+    "x": 5099.212298088643,
+    "y": 6376.320884427973
+   },
+   "km": 2.707
+  },
+  {
+   "id": "R18",
+   "start": {
+    "x": -2475.0808149189224,
+    "y": -4301.125387397773
+   },
+   "goal": {
+    "x": 17173.863282309343,
+    "y": -3769.260285662298
+   },
+   "km": 2.452
+  },
+  {
+   "id": "R19",
+   "start": {
+    "x": 12346.566250748403,
+    "y": 5422.631037682663
+   },
+   "goal": {
+    "x": -1148.7618960289587,
+    "y": 10148.603076274285
+   },
+   "km": 2.194
+  },
+  {
+   "id": "R20",
+   "start": {
+    "x": -5974.622560874388,
+    "y": -17668.590565588755
+   },
+   "goal": {
+    "x": 16434.0239386814,
+    "y": -20401.196213539453
+   },
+   "km": 2.946
+  },
+  {
+   "id": "R21",
+   "start": {
+    "x": 23035.786301592703,
+    "y": -12746.133118504607
+   },
+   "goal": {
+    "x": 4644.546990585496,
+    "y": -5549.18604576682
+   },
+   "km": 2.346
+  },
+  {
+   "id": "R22",
+   "start": {
+    "x": 15286.47742987205,
+    "y": 2531.474944892952
+   },
+   "goal": {
+    "x": -2606.45312370169,
+    "y": 1238.2061659564092
+   },
+   "km": 2.271
+  },
+  {
+   "id": "R23",
+   "start": {
+    "x": -18636.305569104712,
+    "y": -9517.855469713877
+   },
+   "goal": {
+    "x": -21833.768347679452,
+    "y": 9265.46514736916
+   },
+   "km": 2.712
+  },
+  {
+   "id": "R24",
+   "start": {
+    "x": -23302.066591045565,
+    "y": 7143.6943921181655
+   },
+   "goal": {
+    "x": -16576.113752881945,
+    "y": -6127.162887809932
+   },
+   "km": 2.535
+  },
+  {
+   "id": "R25",
+   "start": {
+    "x": -13866.794675039097,
+    "y": -20144.986172978315
+   },
+   "goal": {
+    "x": -7075.210927361993,
+    "y": 2257.5844181380676
+   },
+   "km": 2.806
+  },
+  {
+   "id": "R26",
+   "start": {
+    "x": 12179.837223029575,
+    "y": 17706.46381636058
+   },
+   "goal": {
+    "x": 14624.091398639172,
+    "y": 2574.4880180439404
+   },
+   "km": 2.216
+  },
+  {
+   "id": "R27",
+   "start": {
+    "x": 5725.357692417554,
+    "y": 60.70512242640781
+   },
+   "goal": {
+    "x": 9089.10753971932,
+    "y": -19816.56865543885
+   },
+   "km": 2.973
+  },
+  {
+   "id": "R28",
+   "start": {
+    "x": 16154.042920639637,
+    "y": -14475.887882737828
+   },
+   "goal": {
+    "x": 4151.652230746668,
+    "y": -10789.149788004885
+   },
+   "km": 2.21
+  },
+  {
+   "id": "R29",
+   "start": {
+    "x": 22819.44737763271,
+    "y": -12813.91666126273
+   },
+   "goal": {
+    "x": 7913.717614756066,
+    "y": 1120.334551412591
+   },
+   "km": 2.569
+  },
+  {
+   "id": "R30",
+   "start": {
+    "x": 6978.311419531678,
+    "y": 12289.932619177038
+   },
+   "goal": {
+    "x": -9106.343940211247,
+    "y": 7524.948125726308
+   },
+   "km": 2.866
+  }
+ ],
+ "summary": {
+  "Autopilot (privileged)": {
+   "runs": 30,
+   "progress": {
+    "n": 30,
+    "mean": 2576.229,
+    "sd": 265.3085803797221,
+    "se": 48.43849805788211,
+    "min": 2001.15,
+    "q1": 2379.3675,
+    "median": 2561.735,
+    "q3": 2783,
+    "max": 2964.94
+   },
+   "progressCI": {
+    "lo": 2484.8832249999996,
+    "hi": 2666.8178166666667
+   },
+   "collisionRate": 0,
+   "causes": {
+    "goal": 30
+   },
+   "meanSpeedKmh": 33.37033333333333,
+   "laneShare": 0.49834333333333336,
+   "meanSeconds": 279.46444444444444,
+   "arrivals": 30,
+   "routes": 30,
+   "seeds": 1,
+   "share": {
+    "n": 30,
+    "mean": 1,
+    "sd": 0,
+    "se": 0,
+    "min": 1,
+    "q1": 1,
+    "median": 1,
+    "q3": 1,
+    "max": 1
+   },
+   "shareCI": {
+    "lo": 1,
+    "hi": 1
+   }
+  },
+  "Route champion (trained here)": {
+   "runs": 30,
+   "progress": {
+    "n": 30,
+    "mean": 1896.6823333333334,
+    "sd": 979.4624954875922,
+    "se": 178.82456766961874,
+    "min": 12.04,
+    "q1": 1067.98,
+    "median": 2319.415,
+    "q3": 2590.3975,
+    "max": 2964.81
+   },
+   "progressCI": {
+    "lo": 1537.3361416666664,
+    "hi": 2237.65795
+   },
+   "collisionRate": 0.43333333333333335,
+   "causes": {
+    "goal": 17,
+    "collision": 13
+   },
+   "meanSpeedKmh": 39.21733333333332,
+   "laneShare": 0.6776166666666668,
+   "meanSeconds": 165.92166666666665,
+   "arrivals": 17,
+   "routes": 30,
+   "seeds": 1,
+   "share": {
+    "n": 30,
+    "mean": 0.747,
+    "sd": 0.38258783079949377,
+    "se": 0.0698506617186175,
+    "min": 0,
+    "q1": 0.3875,
+    "median": 1,
+    "q3": 1,
+    "max": 1
+   },
+   "shareCI": {
+    "lo": 0.6083166666666666,
+    "hi": 0.8803499999999999
+   }
+  },
+  "GA from scratch, 10 generations": {
+   "runs": 60,
+   "progress": {
+    "n": 30,
+    "mean": 417.8933333333333,
+    "sd": 432.3804746965924,
+    "se": 78.94151313870512,
+    "min": 14.95,
+    "q1": 73.99,
+    "median": 263.115,
+    "q3": 595.6274999999999,
+    "max": 1517.16
+   },
+   "progressCI": {
+    "lo": 275.0631583333334,
+    "hi": 562.7712499999998
+   },
+   "collisionRate": 0.8,
+   "causes": {
+    "collision": 48,
+    "stall": 9,
+    "reverse": 1,
+    "goal": 2
+   },
+   "meanSpeedKmh": 29.84250000000001,
+   "laneShare": 0.6183433333333334,
+   "meanSeconds": 37.913333333333334,
+   "arrivals": 1,
+   "routes": 30,
+   "seeds": 2,
+   "share": {
+    "n": 30,
+    "mean": 0.16699999999999998,
+    "sd": 0.17140695676543063,
+    "se": 0.031294485577913034,
+    "min": 0.01,
+    "q1": 0.03,
+    "median": 0.11,
+    "q3": 0.2375,
+    "max": 0.51
+   },
+   "shareCI": {
+    "lo": 0.11066666666666665,
+    "hi": 0.228
+   }
+  },
+  "Shipped route champion (simulation/pretrained.js)": {
+   "runs": 30,
+   "progress": {
+    "n": 30,
+    "mean": 1896.6823333333334,
+    "sd": 979.4624954875922,
+    "se": 178.82456766961874,
+    "min": 12.04,
+    "q1": 1067.98,
+    "median": 2319.415,
+    "q3": 2590.3975,
+    "max": 2964.81
+   },
+   "progressCI": {
+    "lo": 1552.449566666667,
+    "hi": 2222.373283333333
+   },
+   "collisionRate": 0.43333333333333335,
+   "causes": {
+    "goal": 17,
+    "collision": 13
+   },
+   "meanSpeedKmh": 39.21733333333332,
+   "laneShare": 0.6776166666666668,
+   "meanSeconds": 165.92166666666665,
+   "arrivals": 17,
+   "routes": 30,
+   "seeds": 1,
+   "share": {
+    "n": 30,
+    "mean": 0.747,
+    "sd": 0.38258783079949377,
+    "se": 0.0698506617186175,
+    "min": 0,
+    "q1": 0.3875,
+    "median": 1,
+    "q3": 1,
+    "max": 1
+   },
+   "shareCI": {
+    "lo": 0.6103083333333333,
+    "hi": 0.8786833333333331
+   }
+  }
+ },
+ "training": [
+  {
+   "seed": 31,
+   "best": {
+    "gen": 40,
+    "arrivals": 4,
+    "share": 0.6658
+   },
+   "checks": [
+    {
+     "gen": 20,
+     "arrivals": 2,
+     "share": 0.3665
+    },
+    {
+     "gen": 20,
+     "arrivals": 0,
+     "share": 0.1977
+    },
+    {
+     "gen": 25,
+     "arrivals": 0,
+     "share": 0.1558
+    },
+    {
+     "gen": 25,
+     "arrivals": 0,
+     "share": 0.126
+    },
+    {
+     "gen": 30,
+     "arrivals": 0,
+     "share": 0.1956
+    },
+    {
+     "gen": 30,
+     "arrivals": 0,
+     "share": 0.1496
+    },
+    {
+     "gen": 35,
+     "arrivals": 0,
+     "share": 0.2713
+    },
+    {
+     "gen": 35,
+     "arrivals": 0,
+     "share": 0.1915
+    },
+    {
+     "gen": 40,
+     "arrivals": 0,
+     "share": 0.138
+    },
+    {
+     "gen": 40,
+     "arrivals": 4,
+     "share": 0.6658
+    },
+    {
+     "gen": 45,
+     "arrivals": 1,
+     "share": 0.3412
+    },
+    {
+     "gen": 45,
+     "arrivals": 0,
+     "share": 0.2533
+    }
+   ],
+   "history": [
+    {
+     "gen": 1,
+     "best": 77.99,
+     "mean": 5.99,
+     "bestEver": 77.99,
+     "causes": {
+      "collision": 0.41,
+      "stall": 0.44,
+      "reverse": 0.14,
+      "oscillation": 0.01
+     },
+     "distinct": 38,
+     "medianSeconds": 1.27,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 2,
+     "best": 119.33,
+     "mean": 24.26,
+     "bestEver": 119.33,
+     "causes": {
+      "collision": 0.58,
+      "stall": 0.31,
+      "reverse": 0.11
+     },
+     "distinct": 49,
+     "medianSeconds": 2.15,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 3,
+     "best": 328.87,
+     "mean": 32.65,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.6,
+      "stall": 0.29,
+      "oscillation": 0.01,
+      "reverse": 0.1
+     },
+     "distinct": 50,
+     "medianSeconds": 3.02,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 4,
+     "best": 123.5,
+     "mean": 25.49,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.72,
+      "stall": 0.27,
+      "reverse": 0.01
+     },
+     "distinct": 57,
+     "medianSeconds": 4.48,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 5,
+     "best": 62.68,
+     "mean": 18.71,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.58,
+      "stall": 0.18,
+      "oscillation": 0.04,
+      "reverse": 0.2
+     },
+     "distinct": 53,
+     "medianSeconds": 2.93,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 6,
+     "best": 39.39,
+     "mean": 9.23,
+     "bestEver": 328.87,
+     "causes": {
+      "stall": 0.31,
+      "collision": 0.49,
+      "reverse": 0.17,
+      "oscillation": 0.03
+     },
+     "distinct": 46,
+     "medianSeconds": 2.12,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 7,
+     "best": 241.01,
+     "mean": 41.63,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.7,
+      "stall": 0.14,
+      "reverse": 0.13,
+      "oscillation": 0.03
+     },
+     "distinct": 42,
+     "medianSeconds": 4.93,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 8,
+     "best": 198.96,
+     "mean": 48.59,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.72,
+      "stall": 0.18,
+      "reverse": 0.1
+     },
+     "distinct": 60,
+     "medianSeconds": 4.6,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 9,
+     "best": 131.18,
+     "mean": 48.33,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.75,
+      "stall": 0.16,
+      "reverse": 0.08,
+      "oscillation": 0.01
+     },
+     "distinct": 64,
+     "medianSeconds": 8.15,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 10,
+     "best": 184.54,
+     "mean": 31.93,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.8,
+      "stall": 0.13,
+      "reverse": 0.07
+     },
+     "distinct": 44,
+     "medianSeconds": 4.87,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 11,
+     "best": 178.17,
+     "mean": 32.11,
+     "bestEver": 328.87,
+     "causes": {
+      "collision": 0.73,
+      "lost": 0.01,
+      "stall": 0.15,
+      "reverse": 0.09,
+      "oscillation": 0.02
+     },
+     "distinct": 48,
+     "medianSeconds": 3.15,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 12,
+     "best": 452.95,
+     "mean": 46.49,
+     "bestEver": 452.95,
+     "causes": {
+      "collision": 0.73,
+      "stall": 0.13,
+      "reverse": 0.13,
+      "oscillation": 0.01
+     },
+     "distinct": 73,
+     "medianSeconds": 5.87,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 13,
+     "best": 138.01,
+     "mean": 42.42,
+     "bestEver": 452.95,
+     "causes": {
+      "collision": 0.78,
+      "stall": 0.13,
+      "lost": 0.01,
+      "reverse": 0.08
+     },
+     "distinct": 57,
+     "medianSeconds": 4.73,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 14,
+     "best": 140.86,
+     "mean": 21.13,
+     "bestEver": 452.95,
+     "causes": {
+      "collision": 0.67,
+      "stall": 0.12,
+      "reverse": 0.19,
+      "oscillation": 0.02
+     },
+     "distinct": 50,
+     "medianSeconds": 2,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 15,
+     "best": 801.32,
+     "mean": 150.84,
+     "bestEver": 801.32,
+     "causes": {
+      "collision": 0.88,
+      "stall": 0.1,
+      "reverse": 0.02
+     },
+     "distinct": 89,
+     "medianSeconds": 8.85,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 16,
+     "best": 1337.62,
+     "mean": 148.58,
+     "bestEver": 1337.62,
+     "causes": {
+      "collision": 0.95,
+      "stall": 0.03,
+      "oscillation": 0.02
+     },
+     "distinct": 92,
+     "medianSeconds": 17.52,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 17,
+     "best": 1090.72,
+     "mean": 131.93,
+     "bestEver": 1337.62,
+     "causes": {
+      "collision": 0.89,
+      "stall": 0.08,
+      "reverse": 0.03
+     },
+     "distinct": 88,
+     "medianSeconds": 9.43,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 18,
+     "best": 867.25,
+     "mean": 78.1,
+     "bestEver": 1337.62,
+     "causes": {
+      "collision": 0.85,
+      "stall": 0.09,
+      "lost": 0.02,
+      "reverse": 0.04
+     },
+     "distinct": 66,
+     "medianSeconds": 2.03,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 19,
+     "best": 324.42,
+     "mean": 98.76,
+     "bestEver": 1337.62,
+     "causes": {
+      "collision": 0.8,
+      "lost": 0.08,
+      "stall": 0.11,
+      "reverse": 0.01
+     },
+     "distinct": 82,
+     "medianSeconds": 12.65,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 20,
+     "best": 1994.85,
+     "mean": 272.97,
+     "bestEver": 1994.85,
+     "causes": {
+      "goal": 0.01,
+      "collision": 0.9,
+      "stall": 0.08,
+      "reverse": 0.01
+     },
+     "distinct": 86,
+     "medianSeconds": 24.05,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 21,
+     "best": 384.21,
+     "mean": 88.91,
+     "bestEver": 1994.85,
+     "causes": {
+      "collision": 0.72,
+      "lost": 0.12,
+      "stall": 0.15,
+      "reverse": 0.01
+     },
+     "distinct": 90,
+     "medianSeconds": 12.95,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 22,
+     "best": 1304.53,
+     "mean": 64.69,
+     "bestEver": 1994.85,
+     "causes": {
+      "collision": 0.97,
+      "stall": 0.02,
+      "reverse": 0.01
+     },
+     "distinct": 77,
+     "medianSeconds": 2.78,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 23,
+     "best": 1783.82,
+     "mean": 126.15,
+     "bestEver": 1994.85,
+     "causes": {
+      "goal": 0.01,
+      "collision": 0.95,
+      "lost": 0.02,
+      "stall": 0.01,
+      "oscillation": 0.01
+     },
+     "distinct": 83,
+     "medianSeconds": 12.82,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 24,
+     "best": 1116.82,
+     "mean": 132.96,
+     "bestEver": 1994.85,
+     "causes": {
+      "collision": 0.89,
+      "stall": 0.1,
+      "reverse": 0.01
+     },
+     "distinct": 81,
+     "medianSeconds": 18.13,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 25,
+     "best": 807.49,
+     "mean": 104.96,
+     "bestEver": 1994.85,
+     "causes": {
+      "stall": 0.1,
+      "collision": 0.86,
+      "lost": 0.02,
+      "oscillation": 0.01,
+      "reverse": 0.01
+     },
+     "distinct": 94,
+     "medianSeconds": 5.53,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 26,
+     "best": 1677.82,
+     "mean": 199.14,
+     "bestEver": 1994.85,
+     "causes": {
+      "goal": 0.03,
+      "collision": 0.87,
+      "stall": 0.09,
+      "lost": 0.01
+     },
+     "distinct": 98,
+     "medianSeconds": 8.38,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 27,
+     "best": 1825.89,
+     "mean": 159.11,
+     "bestEver": 1994.85,
+     "causes": {
+      "collision": 0.88,
+      "stall": 0.1,
+      "oscillation": 0.01,
+      "reverse": 0.01
+     },
+     "distinct": 89,
+     "medianSeconds": 18.85,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 28,
+     "best": 1566.11,
+     "mean": 399.33,
+     "bestEver": 1994.85,
+     "causes": {
+      "goal": 0.12,
+      "collision": 0.78,
+      "lost": 0.04,
+      "stall": 0.03,
+      "oscillation": 0.02,
+      "reverse": 0.01
+     },
+     "distinct": 89,
+     "medianSeconds": 9.83,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 29,
+     "best": 1002.86,
+     "mean": 120.42,
+     "bestEver": 1994.85,
+     "causes": {
+      "collision": 0.76,
+      "stall": 0.15,
+      "lost": 0.08,
+      "reverse": 0.01
+     },
+     "distinct": 91,
+     "medianSeconds": 6.75,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 30,
+     "best": 1975.5,
+     "mean": 63.74,
+     "bestEver": 1994.85,
+     "causes": {
+      "collision": 0.93,
+      "reverse": 0.04,
+      "stall": 0.03
+     },
+     "distinct": 85,
+     "medianSeconds": 5.05,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 31,
+     "best": 1122.49,
+     "mean": 226.5,
+     "bestEver": 1994.85,
+     "causes": {
+      "collision": 0.82,
+      "stall": 0.16,
+      "reverse": 0.01,
+      "oscillation": 0.01
+     },
+     "distinct": 85,
+     "medianSeconds": 8.68,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 32,
+     "best": 2101.48,
+     "mean": 247.94,
+     "bestEver": 2101.48,
+     "causes": {
+      "collision": 0.93,
+      "stall": 0.07
+     },
+     "distinct": 92,
+     "medianSeconds": 9.03,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 33,
+     "best": 569.3,
+     "mean": 200.4,
+     "bestEver": 2101.48,
+     "causes": {
+      "collision": 0.91,
+      "stall": 0.09
+     },
+     "distinct": 94,
+     "medianSeconds": 10.05,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 34,
+     "best": 54.01,
+     "mean": 33.7,
+     "bestEver": 2101.48,
+     "causes": {
+      "collision": 0.79,
+      "stall": 0.18,
+      "reverse": 0.02,
+      "oscillation": 0.01
+     },
+     "distinct": 96,
+     "medianSeconds": 5.45,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 35,
+     "best": 2286.59,
+     "mean": 163.16,
+     "bestEver": 2286.59,
+     "causes": {
+      "collision": 0.78,
+      "lost": 0.01,
+      "stall": 0.19,
+      "oscillation": 0.01,
+      "reverse": 0.01
+     },
+     "distinct": 91,
+     "medianSeconds": 5.52,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 36,
+     "best": 1030.33,
+     "mean": 145.6,
+     "bestEver": 2286.59,
+     "causes": {
+      "collision": 0.93,
+      "stall": 0.05,
+      "reverse": 0.01,
+      "oscillation": 0.01
+     },
+     "distinct": 90,
+     "medianSeconds": 18.07,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 37,
+     "best": 1168.16,
+     "mean": 130.28,
+     "bestEver": 2286.59,
+     "causes": {
+      "collision": 0.93,
+      "stall": 0.06,
+      "reverse": 0.01
+     },
+     "distinct": 90,
+     "medianSeconds": 10.73,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 38,
+     "best": 469.64,
+     "mean": 252.22,
+     "bestEver": 2286.59,
+     "causes": {
+      "collision": 0.89,
+      "stall": 0.09,
+      "reverse": 0.02
+     },
+     "distinct": 86,
+     "medianSeconds": 22.98,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 39,
+     "best": 550.44,
+     "mean": 66.63,
+     "bestEver": 2286.59,
+     "causes": {
+      "collision": 0.79,
+      "stall": 0.07,
+      "reverse": 0.1,
+      "oscillation": 0.04
+     },
+     "distinct": 82,
+     "medianSeconds": 9.77,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 40,
+     "best": 1706.21,
+     "mean": 269.01,
+     "bestEver": 2286.59,
+     "causes": {
+      "goal": 0.02,
+      "collision": 0.8,
+      "lost": 0.05,
+      "stall": 0.09,
+      "oscillation": 0.01,
+      "reverse": 0.03
+     },
+     "distinct": 94,
+     "medianSeconds": 7.82,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 41,
+     "best": 1346.5,
+     "mean": 172.94,
+     "bestEver": 2286.59,
+     "causes": {
+      "collision": 0.97,
+      "stall": 0.02,
+      "reverse": 0.01
+     },
+     "distinct": 96,
+     "medianSeconds": 5.88,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 42,
+     "best": 2685.91,
+     "mean": 195.02,
+     "bestEver": 2685.91,
+     "causes": {
+      "goal": 0.02,
+      "collision": 0.92,
+      "stall": 0.05,
+      "oscillation": 0.01
+     },
+     "distinct": 99,
+     "medianSeconds": 10.57,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 43,
+     "best": 2426.05,
+     "mean": 534.25,
+     "bestEver": 2685.91,
+     "causes": {
+      "collision": 0.95,
+      "stall": 0.03,
+      "reverse": 0.02
+     },
+     "distinct": 83,
+     "medianSeconds": 56.58,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 44,
+     "best": 1068.66,
+     "mean": 264.1,
+     "bestEver": 2685.91,
+     "causes": {
+      "collision": 0.97,
+      "stall": 0.03
+     },
+     "distinct": 97,
+     "medianSeconds": 9.72,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 45,
+     "best": 1804.42,
+     "mean": 325.19,
+     "bestEver": 2685.91,
+     "causes": {
+      "goal": 0.05,
+      "collision": 0.92,
+      "stall": 0.03
+     },
+     "distinct": 96,
+     "medianSeconds": 25.75,
+     "sigmaNext": 0.2
+    }
+   ],
+   "validationRoutes": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "R9",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R20"
+   ]
+  },
+  {
+   "seed": 32,
+   "best": {
+    "gen": 25,
+    "arrivals": 14,
+    "share": 0.8543
+   },
+   "checks": [
+    {
+     "gen": 20,
+     "arrivals": 12,
+     "share": 0.7673
+    },
+    {
+     "gen": 20,
+     "arrivals": 11,
+     "share": 0.7421
+    },
+    {
+     "gen": 25,
+     "arrivals": 14,
+     "share": 0.8543
+    },
+    {
+     "gen": 25,
+     "arrivals": 5,
+     "share": 0.5221
+    },
+    {
+     "gen": 30,
+     "arrivals": 9,
+     "share": 0.7483
+    },
+    {
+     "gen": 30,
+     "arrivals": 10,
+     "share": 0.7589
+    },
+    {
+     "gen": 35,
+     "arrivals": 6,
+     "share": 0.594
+    },
+    {
+     "gen": 35,
+     "arrivals": 4,
+     "share": 0.4762
+    },
+    {
+     "gen": 40,
+     "arrivals": 8,
+     "share": 0.6962
+    },
+    {
+     "gen": 40,
+     "arrivals": 10,
+     "share": 0.772
+    },
+    {
+     "gen": 45,
+     "arrivals": 0,
+     "share": 0.2395
+    },
+    {
+     "gen": 45,
+     "arrivals": 8,
+     "share": 0.6346
+    }
+   ],
+   "history": [
+    {
+     "gen": 1,
+     "best": 151.77,
+     "mean": 25.24,
+     "bestEver": 151.77,
+     "causes": {
+      "stall": 0.29,
+      "collision": 0.43,
+      "oscillation": 0.03,
+      "reverse": 0.25
+     },
+     "distinct": 42,
+     "medianSeconds": 1.27,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 2,
+     "best": 224.88,
+     "mean": 30.88,
+     "bestEver": 224.88,
+     "causes": {
+      "collision": 0.51,
+      "stall": 0.35,
+      "oscillation": 0.04,
+      "reverse": 0.1
+     },
+     "distinct": 59,
+     "medianSeconds": 2.35,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 3,
+     "best": 330.96,
+     "mean": 18.81,
+     "bestEver": 330.96,
+     "causes": {
+      "stall": 0.35,
+      "collision": 0.58,
+      "reverse": 0.06,
+      "oscillation": 0.01
+     },
+     "distinct": 53,
+     "medianSeconds": 2.12,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 4,
+     "best": 856.36,
+     "mean": 24.71,
+     "bestEver": 856.36,
+     "causes": {
+      "goal": 0.01,
+      "collision": 0.63,
+      "stall": 0.28,
+      "oscillation": 0.03,
+      "reverse": 0.05
+     },
+     "distinct": 60,
+     "medianSeconds": 2.63,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 5,
+     "best": 1049,
+     "mean": 111.06,
+     "bestEver": 1049,
+     "causes": {
+      "goal": 0.03,
+      "collision": 0.56,
+      "stall": 0.15,
+      "oscillation": 0.09,
+      "reverse": 0.17
+     },
+     "distinct": 62,
+     "medianSeconds": 2.37,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 6,
+     "best": 1171.21,
+     "mean": 234.81,
+     "bestEver": 1171.21,
+     "causes": {
+      "goal": 0.1,
+      "collision": 0.68,
+      "stall": 0.11,
+      "oscillation": 0.02,
+      "reverse": 0.09
+     },
+     "distinct": 76,
+     "medianSeconds": 6.57,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 7,
+     "best": 1127.26,
+     "mean": 224.37,
+     "bestEver": 1171.21,
+     "causes": {
+      "goal": 0.03,
+      "collision": 0.89,
+      "stall": 0.02,
+      "oscillation": 0.01,
+      "reverse": 0.05
+     },
+     "distinct": 84,
+     "medianSeconds": 11.25,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 8,
+     "best": 1194.19,
+     "mean": 230.5,
+     "bestEver": 1194.19,
+     "causes": {
+      "goal": 0.06,
+      "collision": 0.9,
+      "stall": 0.01,
+      "oscillation": 0.02,
+      "reverse": 0.01
+     },
+     "distinct": 97,
+     "medianSeconds": 10.47,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 9,
+     "best": 446.45,
+     "mean": 81.28,
+     "bestEver": 1194.19,
+     "causes": {
+      "collision": 0.94,
+      "stall": 0.02,
+      "oscillation": 0.02,
+      "reverse": 0.02
+     },
+     "distinct": 86,
+     "medianSeconds": 11.02,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 10,
+     "best": 1467.83,
+     "mean": 300.69,
+     "bestEver": 1467.83,
+     "causes": {
+      "goal": 0.12,
+      "collision": 0.84,
+      "stall": 0.01,
+      "oscillation": 0.02,
+      "reverse": 0.01
+     },
+     "distinct": 95,
+     "medianSeconds": 10.02,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 11,
+     "best": 1457.75,
+     "mean": 113.87,
+     "bestEver": 1467.83,
+     "causes": {
+      "goal": 0.02,
+      "collision": 0.93,
+      "stall": 0.03,
+      "reverse": 0.01,
+      "oscillation": 0.01
+     },
+     "distinct": 92,
+     "medianSeconds": 7.9,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 12,
+     "best": 1062.59,
+     "mean": 304.94,
+     "bestEver": 1467.83,
+     "causes": {
+      "goal": 0.17,
+      "collision": 0.78,
+      "lost": 0.01,
+      "stall": 0.02,
+      "reverse": 0.01,
+      "oscillation": 0.01
+     },
+     "distinct": 90,
+     "medianSeconds": 16.43,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 13,
+     "best": 1576.57,
+     "mean": 755.33,
+     "bestEver": 1576.57,
+     "causes": {
+      "goal": 0.36,
+      "collision": 0.62,
+      "stall": 0.01,
+      "reverse": 0.01
+     },
+     "distinct": 88,
+     "medianSeconds": 79.02,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 14,
+     "best": 1783.99,
+     "mean": 481.65,
+     "bestEver": 1783.99,
+     "causes": {
+      "goal": 0.08,
+      "collision": 0.9,
+      "stall": 0.02
+     },
+     "distinct": 95,
+     "medianSeconds": 24.93,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 15,
+     "best": 1463.1,
+     "mean": 280.56,
+     "bestEver": 1783.99,
+     "causes": {
+      "goal": 0.13,
+      "collision": 0.85,
+      "stall": 0.01,
+      "reverse": 0.01
+     },
+     "distinct": 92,
+     "medianSeconds": 4.18,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 16,
+     "best": 1971.45,
+     "mean": 559.71,
+     "bestEver": 1971.45,
+     "causes": {
+      "goal": 0.16,
+      "collision": 0.82,
+      "lost": 0.01,
+      "stall": 0.01
+     },
+     "distinct": 95,
+     "medianSeconds": 41.5,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 17,
+     "best": 1330.2,
+     "mean": 319.94,
+     "bestEver": 1971.45,
+     "causes": {
+      "goal": 0.08,
+      "collision": 0.91,
+      "lost": 0.01
+     },
+     "distinct": 96,
+     "medianSeconds": 23.05,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 18,
+     "best": 1990.35,
+     "mean": 507.73,
+     "bestEver": 1971.45,
+     "causes": {
+      "goal": 0.13,
+      "collision": 0.85,
+      "reverse": 0.02
+     },
+     "distinct": 92,
+     "medianSeconds": 5.3,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 19,
+     "best": 1640.61,
+     "mean": 485.5,
+     "bestEver": 1971.45,
+     "causes": {
+      "goal": 0.16,
+      "collision": 0.84
+     },
+     "distinct": 94,
+     "medianSeconds": 35.02,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 20,
+     "best": 1732.16,
+     "mean": 546.46,
+     "bestEver": 1971.45,
+     "causes": {
+      "goal": 0.18,
+      "collision": 0.81,
+      "stall": 0.01
+     },
+     "distinct": 91,
+     "medianSeconds": 34.92,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 21,
+     "best": 1969.83,
+     "mean": 597.08,
+     "bestEver": 1971.45,
+     "causes": {
+      "goal": 0.1,
+      "collision": 0.88,
+      "stall": 0.02
+     },
+     "distinct": 97,
+     "medianSeconds": 20.33,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 22,
+     "best": 1917.47,
+     "mean": 449.77,
+     "bestEver": 1971.45,
+     "causes": {
+      "goal": 0.17,
+      "collision": 0.82,
+      "oscillation": 0.01
+     },
+     "distinct": 96,
+     "medianSeconds": 6.25,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 23,
+     "best": 2466.33,
+     "mean": 571.48,
+     "bestEver": 2466.33,
+     "causes": {
+      "goal": 0.05,
+      "collision": 0.93,
+      "oscillation": 0.01,
+      "stall": 0.01
+     },
+     "distinct": 98,
+     "medianSeconds": 13.78,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 24,
+     "best": 2277.08,
+     "mean": 538.5,
+     "bestEver": 2466.33,
+     "causes": {
+      "goal": 0.13,
+      "collision": 0.84,
+      "stall": 0.02,
+      "oscillation": 0.01
+     },
+     "distinct": 98,
+     "medianSeconds": 27.52,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 25,
+     "best": 2032.44,
+     "mean": 523.4,
+     "bestEver": 2466.33,
+     "causes": {
+      "goal": 0.17,
+      "collision": 0.83
+     },
+     "distinct": 92,
+     "medianSeconds": 27.68,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 26,
+     "best": 2243.45,
+     "mean": 848.86,
+     "bestEver": 2466.33,
+     "causes": {
+      "goal": 0.22,
+      "collision": 0.73,
+      "stall": 0.03,
+      "reverse": 0.01,
+      "oscillation": 0.01
+     },
+     "distinct": 90,
+     "medianSeconds": 31.58,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 27,
+     "best": 1624.17,
+     "mean": 873.97,
+     "bestEver": 2466.33,
+     "causes": {
+      "goal": 0.42,
+      "collision": 0.58
+     },
+     "distinct": 84,
+     "medianSeconds": 94.37,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 28,
+     "best": 2572.61,
+     "mean": 621.1,
+     "bestEver": 2572.61,
+     "causes": {
+      "goal": 0.16,
+      "collision": 0.83,
+      "stall": 0.01
+     },
+     "distinct": 94,
+     "medianSeconds": 11.23,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 29,
+     "best": 1502.87,
+     "mean": 535.21,
+     "bestEver": 2572.61,
+     "causes": {
+      "goal": 0.26,
+      "collision": 0.72,
+      "stall": 0.02
+     },
+     "distinct": 90,
+     "medianSeconds": 37.38,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 30,
+     "best": 2657.48,
+     "mean": 619.85,
+     "bestEver": 2657.48,
+     "causes": {
+      "goal": 0.13,
+      "collision": 0.85,
+      "stall": 0.01,
+      "reverse": 0.01
+     },
+     "distinct": 95,
+     "medianSeconds": 6.85,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 31,
+     "best": 2538.39,
+     "mean": 665.08,
+     "bestEver": 2657.48,
+     "causes": {
+      "goal": 0.15,
+      "collision": 0.8,
+      "stall": 0.05
+     },
+     "distinct": 98,
+     "medianSeconds": 19.77,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 32,
+     "best": 2735.86,
+     "mean": 902.19,
+     "bestEver": 2735.86,
+     "causes": {
+      "goal": 0.17,
+      "collision": 0.79,
+      "stall": 0.03,
+      "oscillation": 0.01
+     },
+     "distinct": 93,
+     "medianSeconds": 62.28,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 33,
+     "best": 3074.73,
+     "mean": 1000.19,
+     "bestEver": 3074.73,
+     "causes": {
+      "goal": 0.06,
+      "collision": 0.89,
+      "lost": 0.01,
+      "stall": 0.03,
+      "reverse": 0.01
+     },
+     "distinct": 91,
+     "medianSeconds": 119.2,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 34,
+     "best": 2179.51,
+     "mean": 134.49,
+     "bestEver": 3074.73,
+     "causes": {
+      "goal": 0.02,
+      "collision": 0.98
+     },
+     "distinct": 97,
+     "medianSeconds": 5.13,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 35,
+     "best": 2329.52,
+     "mean": 781.36,
+     "bestEver": 3074.73,
+     "causes": {
+      "goal": 0.2,
+      "collision": 0.77,
+      "lost": 0.01,
+      "stall": 0.01,
+      "reverse": 0.01
+     },
+     "distinct": 94,
+     "medianSeconds": 54.48,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 36,
+     "best": 3112.75,
+     "mean": 525.2,
+     "bestEver": 3112.75,
+     "causes": {
+      "goal": 0.05,
+      "collision": 0.91,
+      "stall": 0.02,
+      "reverse": 0.02
+     },
+     "distinct": 81,
+     "medianSeconds": 35.33,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 37,
+     "best": 1718.21,
+     "mean": 580.37,
+     "bestEver": 3112.75,
+     "causes": {
+      "goal": 0.2,
+      "collision": 0.74,
+      "stall": 0.06
+     },
+     "distinct": 95,
+     "medianSeconds": 42.45,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 38,
+     "best": 2530.44,
+     "mean": 494.01,
+     "bestEver": 3112.75,
+     "causes": {
+      "goal": 0.04,
+      "collision": 0.92,
+      "stall": 0.03,
+      "reverse": 0.01
+     },
+     "distinct": 96,
+     "medianSeconds": 24.27,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 39,
+     "best": 1306.99,
+     "mean": 121.48,
+     "bestEver": 3112.75,
+     "causes": {
+      "collision": 0.96,
+      "lost": 0.01,
+      "stall": 0.03
+     },
+     "distinct": 96,
+     "medianSeconds": 12.73,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 40,
+     "best": 2932,
+     "mean": 1291.62,
+     "bestEver": 3112.75,
+     "causes": {
+      "goal": 0.33,
+      "collision": 0.55,
+      "stall": 0.05,
+      "lost": 0.02,
+      "reverse": 0.05
+     },
+     "distinct": 89,
+     "medianSeconds": 40.9,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 41,
+     "best": 2039.39,
+     "mean": 811.38,
+     "bestEver": 3112.75,
+     "causes": {
+      "collision": 0.98,
+      "stall": 0.02
+     },
+     "distinct": 98,
+     "medianSeconds": 89.73,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 42,
+     "best": 2675.36,
+     "mean": 651.27,
+     "bestEver": 3112.75,
+     "causes": {
+      "goal": 0.04,
+      "collision": 0.95,
+      "lost": 0.01
+     },
+     "distinct": 96,
+     "medianSeconds": 35.55,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 43,
+     "best": 2849.7,
+     "mean": 1111.04,
+     "bestEver": 3112.75,
+     "causes": {
+      "goal": 0.2,
+      "collision": 0.77,
+      "stall": 0.02,
+      "oscillation": 0.01
+     },
+     "distinct": 96,
+     "medianSeconds": 62.83,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 44,
+     "best": 1091.87,
+     "mean": 583.27,
+     "bestEver": 3112.75,
+     "causes": {
+      "collision": 0.97,
+      "stall": 0.03
+     },
+     "distinct": 95,
+     "medianSeconds": 48.73,
+     "sigmaNext": 0.2
+    },
+    {
+     "gen": 45,
+     "best": 2556.94,
+     "mean": 1457.71,
+     "bestEver": 3112.75,
+     "causes": {
+      "goal": 0.42,
+      "collision": 0.56,
+      "reverse": 0.02
+     },
+     "distinct": 91,
+     "medianSeconds": 121.77,
+     "sigmaNext": 0.2
+    }
+   ],
+   "validationRoutes": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "R9",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R20"
+   ]
+  }
+ ],
+ "champion": {
+  "seed": 32,
+  "gen": 25,
+  "arrivals": 14,
+  "share": 0.8543,
+  "network": {
+   "version": 3,
+   "sizes": [
+    9,
+    12,
+    10,
+    4
+   ],
+   "hidden": "tanh",
+   "output": "linear",
+   "weights": [
+    [
+     -0.57620877,
+     -0.524795413,
+     0.301553547,
+     0.207724139,
+     -0.483484387,
+     -0.0328372493,
+     -0.227884293,
+     -0.234964579,
+     0.345689207,
+     -0.0722705126,
+     -0.275282711,
+     -0.21485503,
+     0.673167646,
+     0.441903919,
+     -0.36619392,
+     -0.0628380477,
+     -0.285000086,
+     -0.151482239,
+     -0.262432516,
+     -0.211780995,
+     -0.466020525,
+     -0.418489754,
+     -0.0870991945,
+     -0.0650529787,
+     -0.267304927,
+     0.780967832,
+     -0.0491459966,
+     -0.466701835,
+     0.180419609,
+     0.139405489,
+     0.612847686,
+     0.0756856054,
+     -0.0215685423,
+     -0.511144638,
+     -0.0226315353,
+     0.488161057,
+     0.78188163,
+     -0.393718302,
+     -0.176829472,
+     0.215953603,
+     0.122847773,
+     -0.0265075918,
+     0.393420994,
+     0.235391974,
+     -0.197144836,
+     -0.0937970877,
+     -0.300526083,
+     -0.156855762,
+     -0.158820212,
+     0.394256085,
+     -0.122151837,
+     -0.828871787,
+     0.29274261,
+     0.138921663,
+     -0.0350613371,
+     -0.636628389,
+     -0.798970222,
+     0.496723682,
+     -0.575334191,
+     -0.40067786,
+     -0.193215623,
+     -0.397205144,
+     -0.0136559382,
+     0.0807993785,
+     0.247184649,
+     -0.343508154,
+     0.101030588,
+     0.284383595,
+     -0.395382851,
+     -0.259901106,
+     0.245525301,
+     -0.190693945,
+     0.3275038,
+     0.0332349688,
+     -0.17431739,
+     0.361504048,
+     0.0588307008,
+     -0.0620953366,
+     0.354981005,
+     0.535874903,
+     0.511033893,
+     0.261521697,
+     0.170583159,
+     0.499296993,
+     -0.299997419,
+     0.439840257,
+     0.423120588,
+     -0.108801588,
+     -0.303942889,
+     0.0581521541,
+     -0.370326966,
+     -0.146502748,
+     -0.492569327,
+     0.196143135,
+     -0.0916616768,
+     -0.30436945,
+     -0.279219389,
+     -0.555347443,
+     -0.0722574815,
+     0.499069273,
+     -0.174793601,
+     0.018212961,
+     0.0907266736,
+     0.0501355752,
+     0.427241176,
+     -0.270487309,
+     0.366428137,
+     0.028946599
+    ],
+    [
+     0.452914506,
+     0.0189677458,
+     -0.192699924,
+     -0.201389417,
+     0.0617144629,
+     1.05410802,
+     0.0739581287,
+     -0.136491314,
+     0.25249204,
+     -0.4345164,
+     0.156811103,
+     -0.468134582,
+     -0.0370223485,
+     0.257002354,
+     -0.404020786,
+     -0.783036292,
+     0.486543715,
+     -0.3717691,
+     0.184954345,
+     -0.513226688,
+     0.135661602,
+     0.229806572,
+     -0.528658628,
+     -0.669840574,
+     -0.517831981,
+     -0.442899495,
+     -0.0888764635,
+     -0.837543726,
+     0.116428435,
+     -0.438637257,
+     -0.410781741,
+     -0.446646005,
+     0.250045389,
+     -0.244126752,
+     -0.0252660532,
+     0.19557254,
+     0.438599527,
+     0.0523228757,
+     -0.469405591,
+     0.220952198,
+     -0.38437134,
+     -0.465555757,
+     0.403370559,
+     0.351879179,
+     0.456231922,
+     0.0282121226,
+     -0.00146926462,
+     -0.215797678,
+     -0.495900184,
+     -0.224594191,
+     -0.239427805,
+     -0.492194682,
+     0.729095042,
+     -0.0174592342,
+     0.634224057,
+     -0.394038886,
+     0.205497608,
+     -0.0400605798,
+     0.277627259,
+     0.710285306,
+     0.501788139,
+     0.49221313,
+     0.222552106,
+     -0.486458302,
+     0.411873877,
+     0.407181978,
+     -0.200705826,
+     0.0467461906,
+     -0.00341741834,
+     -0.316140622,
+     0.476327002,
+     0.0657113194,
+     -0.248752668,
+     0.777350307,
+     0.405464768,
+     0.401318192,
+     -0.344168752,
+     0.506893575,
+     0.00347843836,
+     0.207511127,
+     0.482432097,
+     -0.45054704,
+     -0.0590973683,
+     0.151520893,
+     0.48306939,
+     0.0365130119,
+     0.0974877775,
+     0.498951524,
+     0.296693563,
+     0.125109285,
+     -0.389864564,
+     0.191686556,
+     0.685223043,
+     0.529382408,
+     -0.669796526,
+     0.521098256,
+     -0.418179721,
+     -0.277908295,
+     0.439902753,
+     0.167483672,
+     -0.144537657,
+     0.446634054,
+     0.463544935,
+     0.333159566,
+     0.093767114,
+     -0.194688559,
+     0.126487419,
+     -0.31747219,
+     0.170652866,
+     -0.322349638,
+     -0.426559806,
+     0.0909303874,
+     -0.233739585,
+     -0.102786601,
+     0.479991525,
+     -0.24675414,
+     -0.0607931726,
+     -0.377407223,
+     0.0947010592,
+     -0.48130843
+    ],
+    [
+     0.67995435,
+     -0.00147649844,
+     -0.201911598,
+     -0.465157509,
+     0.516974509,
+     -0.0136514101,
+     -0.537798882,
+     0.431140572,
+     -1.13065386,
+     -0.294677615,
+     0.314995289,
+     -0.466011763,
+     0.173815593,
+     -0.0186508596,
+     -0.501095474,
+     0.582741439,
+     0.0494368598,
+     -0.303242743,
+     0.0346833095,
+     -0.469762027,
+     -0.384529471,
+     0.469370753,
+     0.45754227,
+     0.573838055,
+     0.0227347109,
+     0.249390095,
+     -0.353156865,
+     0.169236198,
+     0.329855621,
+     0.137241483,
+     -0.158428684,
+     -0.677247643,
+     -0.291628063,
+     -0.0117992712,
+     0.359677702,
+     0.0124261491,
+     -0.454616159,
+     0.54255861,
+     -0.144388139,
+     -0.259709179
+    ]
+   ],
+   "biases": [
+    [
+     0,
+     0.236267284,
+     0.319139391,
+     0,
+     0.121105336,
+     -0.141518667,
+     -0.239157185,
+     -0.17713891,
+     0,
+     0,
+     0.0783099458,
+     0.0719058141
+    ],
+    [
+     0,
+     -0.196308687,
+     0.146204218,
+     0,
+     0,
+     0,
+     -0.085726887,
+     0,
+     0.0419148207,
+     0
+    ],
+    [
+     0.290026426,
+     0,
+     -0.109812558,
+     0
+    ]
+   ],
+   "meta": {
+    "head": "actuators4",
+    "inputSpec": {
+     "rays": 5,
+     "spreadDeg": 90,
+     "rangeM": 22,
+     "speed": true,
+     "guidance": "route",
+     "size": 9
+    }
+   }
+  }
+ },
+ "comparisons": [
+  {
+   "a": "Autopilot (privileged)",
+   "b": "Route champion (trained here)",
+   "meanA": 1,
+   "meanB": 0.747,
+   "mannWhitney": {
+    "U": 255,
+    "U1": 645,
+    "z": 4.000280843936373,
+    "p": 0.00006329691826501005,
+    "n1": 30,
+    "n2": 30
+   },
+   "cliffsDelta": {
+    "delta": 0.43333333333333335,
+    "magnitude": "medium"
+   },
+   "pHolm": 0.00018989075479503015
+  },
+  {
+   "a": "Autopilot (privileged)",
+   "b": "GA from scratch, 10 generations",
+   "meanA": 1,
+   "meanB": 0.16699999999999998,
+   "mannWhitney": {
+    "U": 0,
+    "U1": 900,
+    "z": 7.114408808650026,
+    "p": 1.1317613513028846e-12,
+    "n1": 30,
+    "n2": 30
+   },
+   "cliffsDelta": {
+    "delta": 1,
+    "magnitude": "large"
+   },
+   "pHolm": 6.7905681078173075e-12
+  },
+  {
+   "a": "Autopilot (privileged)",
+   "b": "Shipped route champion (simulation/pretrained.js)",
+   "meanA": 1,
+   "meanB": 0.747,
+   "mannWhitney": {
+    "U": 255,
+    "U1": 645,
+    "z": 4.000280843936373,
+    "p": 0.00006329691826501005,
+    "n1": 30,
+    "n2": 30
+   },
+   "cliffsDelta": {
+    "delta": 0.43333333333333335,
+    "magnitude": "medium"
+   },
+   "pHolm": 0.00018989075479503015
+  },
+  {
+   "a": "Route champion (trained here)",
+   "b": "GA from scratch, 10 generations",
+   "meanA": 0.747,
+   "meanB": 0.16699999999999998,
+   "mannWhitney": {
+    "U": 114.5,
+    "U1": 785.5,
+    "z": 5.0202356122168945,
+    "p": 5.169139187799487e-7,
+    "n1": 30,
+    "n2": 30
+   },
+   "cliffsDelta": {
+    "delta": 0.7455555555555555,
+    "magnitude": "large"
+   },
+   "pHolm": 0.0000025845695938997437
+  },
+  {
+   "a": "Route champion (trained here)",
+   "b": "Shipped route champion (simulation/pretrained.js)",
+   "meanA": 0.747,
+   "meanB": 0.747,
+   "mannWhitney": {
+    "U": 450,
+    "U1": 450,
+    "z": 0,
+    "p": 1,
+    "n1": 30,
+    "n2": 30
+   },
+   "cliffsDelta": {
+    "delta": 0,
+    "magnitude": "negligible"
+   },
+   "pHolm": 1
+  },
+  {
+   "a": "GA from scratch, 10 generations",
+   "b": "Shipped route champion (simulation/pretrained.js)",
+   "meanA": 0.16699999999999998,
+   "meanB": 0.747,
+   "mannWhitney": {
+    "U": 114.5,
+    "U1": 114.5,
+    "z": -5.0202356122168945,
+    "p": 5.169139187799487e-7,
+    "n1": 30,
+    "n2": 30
+   },
+   "cliffsDelta": {
+    "delta": -0.7455555555555555,
+    "magnitude": "large"
+   },
+   "pHolm": 0.0000025845695938997437
+  }
+ ],
+ "records": [
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R1",
+   "progressM": 2478.17,
+   "cause": "goal",
+   "frames": 13568,
+   "collision": false,
+   "travelM": 2460.53,
+   "meanSpeedKmh": 39.17,
+   "speedRatio": 0.8518,
+   "laneShare": 0.6307,
+   "arrived": true,
+   "share": 0.9968,
+   "routeKm": 2.486
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R2",
+   "progressM": 2945.78,
+   "cause": "goal",
+   "frames": 18649,
+   "collision": false,
+   "travelM": 2898.98,
+   "meanSpeedKmh": 33.58,
+   "speedRatio": 0.7402,
+   "laneShare": 0.4182,
+   "arrived": true,
+   "share": 0.9974,
+   "routeKm": 2.953
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R3",
+   "progressM": 2736.62,
+   "cause": "goal",
+   "frames": 21668,
+   "collision": false,
+   "travelM": 2666.57,
+   "meanSpeedKmh": 26.58,
+   "speedRatio": 0.7615,
+   "laneShare": 0.524,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.745
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R4",
+   "progressM": 2301.19,
+   "cause": "goal",
+   "frames": 13940,
+   "collision": false,
+   "travelM": 2266.3,
+   "meanSpeedKmh": 35.12,
+   "speedRatio": 0.7954,
+   "laneShare": 0.5427,
+   "arrived": true,
+   "share": 0.9966,
+   "routeKm": 2.309
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R5",
+   "progressM": 2936.24,
+   "cause": "goal",
+   "frames": 16321,
+   "collision": false,
+   "travelM": 2891.8,
+   "meanSpeedKmh": 38.27,
+   "speedRatio": 0.7502,
+   "laneShare": 0.4655,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.944
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R6",
+   "progressM": 2850.27,
+   "cause": "goal",
+   "frames": 13836,
+   "collision": false,
+   "travelM": 2821.72,
+   "meanSpeedKmh": 44.05,
+   "speedRatio": 0.8031,
+   "laneShare": 0.5129,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.858
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R7",
+   "progressM": 2629.77,
+   "cause": "goal",
+   "frames": 16879,
+   "collision": false,
+   "travelM": 2597.39,
+   "meanSpeedKmh": 33.24,
+   "speedRatio": 0.7853,
+   "laneShare": 0.4334,
+   "arrived": true,
+   "share": 0.9957,
+   "routeKm": 2.641
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R8",
+   "progressM": 2439.75,
+   "cause": "goal",
+   "frames": 15525,
+   "collision": false,
+   "travelM": 2397.96,
+   "meanSpeedKmh": 33.36,
+   "speedRatio": 0.7188,
+   "laneShare": 0.5763,
+   "arrived": true,
+   "share": 0.9968,
+   "routeKm": 2.448
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R9",
+   "progressM": 2562.09,
+   "cause": "goal",
+   "frames": 20771,
+   "collision": false,
+   "travelM": 2504.12,
+   "meanSpeedKmh": 26.04,
+   "speedRatio": 0.76,
+   "laneShare": 0.5248,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.57
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R10",
+   "progressM": 2001.15,
+   "cause": "goal",
+   "frames": 14570,
+   "collision": false,
+   "travelM": 1966.74,
+   "meanSpeedKmh": 29.16,
+   "speedRatio": 0.7921,
+   "laneShare": 0.4529,
+   "arrived": true,
+   "share": 0.9961,
+   "routeKm": 2.009
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R11",
+   "progressM": 2691.85,
+   "cause": "goal",
+   "frames": 15676,
+   "collision": false,
+   "travelM": 2660.55,
+   "meanSpeedKmh": 36.66,
+   "speedRatio": 0.8265,
+   "laneShare": 0.5302,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.7
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R12",
+   "progressM": 2619.72,
+   "cause": "goal",
+   "frames": 13202,
+   "collision": false,
+   "travelM": 2602.04,
+   "meanSpeedKmh": 42.57,
+   "speedRatio": 0.8124,
+   "laneShare": 0.4681,
+   "arrived": true,
+   "share": 0.997,
+   "routeKm": 2.628
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R13",
+   "progressM": 2359.24,
+   "cause": "goal",
+   "frames": 13739,
+   "collision": false,
+   "travelM": 2339.09,
+   "meanSpeedKmh": 36.77,
+   "speedRatio": 0.7991,
+   "laneShare": 0.406,
+   "arrived": true,
+   "share": 0.9966,
+   "routeKm": 2.367
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R14",
+   "progressM": 2557.56,
+   "cause": "goal",
+   "frames": 19010,
+   "collision": false,
+   "travelM": 2519.73,
+   "meanSpeedKmh": 28.63,
+   "speedRatio": 0.8269,
+   "laneShare": 0.527,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.565
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R15",
+   "progressM": 2934.92,
+   "cause": "goal",
+   "frames": 18757,
+   "collision": false,
+   "travelM": 2899.73,
+   "meanSpeedKmh": 33.39,
+   "speedRatio": 0.7428,
+   "laneShare": 0.5032,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.943
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R16",
+   "progressM": 2550.77,
+   "cause": "goal",
+   "frames": 18985,
+   "collision": false,
+   "travelM": 2496.66,
+   "meanSpeedKmh": 28.41,
+   "speedRatio": 0.7667,
+   "laneShare": 0.5631,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.559
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R17",
+   "progressM": 2699.1,
+   "cause": "goal",
+   "frames": 18777,
+   "collision": false,
+   "travelM": 2641.93,
+   "meanSpeedKmh": 30.39,
+   "speedRatio": 0.7539,
+   "laneShare": 0.4786,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.707
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R18",
+   "progressM": 2444.51,
+   "cause": "goal",
+   "frames": 16573,
+   "collision": false,
+   "travelM": 2395.92,
+   "meanSpeedKmh": 31.23,
+   "speedRatio": 0.8306,
+   "laneShare": 0.5108,
+   "arrived": true,
+   "share": 0.9968,
+   "routeKm": 2.452
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R19",
+   "progressM": 2186.01,
+   "cause": "goal",
+   "frames": 16913,
+   "collision": false,
+   "travelM": 2140.61,
+   "meanSpeedKmh": 27.34,
+   "speedRatio": 0.7724,
+   "laneShare": 0.519,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.194
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R20",
+   "progressM": 2937.69,
+   "cause": "goal",
+   "frames": 21811,
+   "collision": false,
+   "travelM": 2882.53,
+   "meanSpeedKmh": 28.55,
+   "speedRatio": 0.7752,
+   "laneShare": 0.4789,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.946
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R21",
+   "progressM": 2337.64,
+   "cause": "goal",
+   "frames": 12108,
+   "collision": false,
+   "travelM": 2319.84,
+   "meanSpeedKmh": 41.38,
+   "speedRatio": 0.7864,
+   "laneShare": 0.4161,
+   "arrived": true,
+   "share": 0.9966,
+   "routeKm": 2.346
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R22",
+   "progressM": 2263.46,
+   "cause": "goal",
+   "frames": 13934,
+   "collision": false,
+   "travelM": 2221.18,
+   "meanSpeedKmh": 34.43,
+   "speedRatio": 0.7422,
+   "laneShare": 0.5622,
+   "arrived": true,
+   "share": 0.9965,
+   "routeKm": 2.271
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R23",
+   "progressM": 2704.38,
+   "cause": "goal",
+   "frames": 19351,
+   "collision": false,
+   "travelM": 2650.3,
+   "meanSpeedKmh": 29.58,
+   "speedRatio": 0.7559,
+   "laneShare": 0.5051,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.712
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R24",
+   "progressM": 2526.92,
+   "cause": "goal",
+   "frames": 17007,
+   "collision": false,
+   "travelM": 2481.16,
+   "meanSpeedKmh": 31.51,
+   "speedRatio": 0.7951,
+   "laneShare": 0.4422,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.535
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R25",
+   "progressM": 2798.46,
+   "cause": "goal",
+   "frames": 15376,
+   "collision": false,
+   "travelM": 2766.58,
+   "meanSpeedKmh": 38.86,
+   "speedRatio": 0.8856,
+   "laneShare": 0.3596,
+   "arrived": true,
+   "share": 0.9972,
+   "routeKm": 2.806
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R26",
+   "progressM": 2207.83,
+   "cause": "goal",
+   "frames": 18486,
+   "collision": false,
+   "travelM": 2159.67,
+   "meanSpeedKmh": 25.23,
+   "speedRatio": 0.8423,
+   "laneShare": 0.5156,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.216
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R27",
+   "progressM": 2964.94,
+   "cause": "goal",
+   "frames": 16439,
+   "collision": false,
+   "travelM": 2934.67,
+   "meanSpeedKmh": 38.56,
+   "speedRatio": 0.738,
+   "laneShare": 0.4639,
+   "arrived": true,
+   "share": 0.9974,
+   "routeKm": 2.973
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R28",
+   "progressM": 2201.95,
+   "cause": "goal",
+   "frames": 15525,
+   "collision": false,
+   "travelM": 2175.2,
+   "meanSpeedKmh": 30.26,
+   "speedRatio": 0.8064,
+   "laneShare": 0.5243,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.21
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R29",
+   "progressM": 2561.38,
+   "cause": "goal",
+   "frames": 13071,
+   "collision": false,
+   "travelM": 2544.77,
+   "meanSpeedKmh": 42.05,
+   "speedRatio": 0.7815,
+   "laneShare": 0.5789,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.569
+  },
+  {
+   "arm": "Autopilot (privileged)",
+   "seed": null,
+   "route": "R30",
+   "progressM": 2857.51,
+   "cause": "goal",
+   "frames": 22569,
+   "collision": false,
+   "travelM": 2794.18,
+   "meanSpeedKmh": 26.74,
+   "speedRatio": 0.7434,
+   "laneShare": 0.5161,
+   "arrived": true,
+   "share": 0.9972,
+   "routeKm": 2.866
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R1",
+   "progressM": 2478.22,
+   "cause": "goal",
+   "frames": 11638,
+   "collision": false,
+   "travelM": 2470.09,
+   "meanSpeedKmh": 45.84,
+   "speedRatio": 0.9899,
+   "laneShare": 0.4589,
+   "arrived": true,
+   "share": 0.9968,
+   "routeKm": 2.486
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R2",
+   "progressM": 2906.43,
+   "cause": "collision",
+   "frames": 13696,
+   "collision": true,
+   "travelM": 2877.17,
+   "meanSpeedKmh": 45.38,
+   "speedRatio": 0.9893,
+   "laneShare": 0.6684,
+   "arrived": false,
+   "share": 0.9841,
+   "routeKm": 2.953
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R3",
+   "progressM": 2736.71,
+   "cause": "goal",
+   "frames": 16492,
+   "collision": false,
+   "travelM": 2671.49,
+   "meanSpeedKmh": 34.99,
+   "speedRatio": 0.9921,
+   "laneShare": 0.7682,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.745
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R4",
+   "progressM": 2301.18,
+   "cause": "goal",
+   "frames": 11048,
+   "collision": false,
+   "travelM": 2264.13,
+   "meanSpeedKmh": 44.27,
+   "speedRatio": 0.9873,
+   "laneShare": 0.6671,
+   "arrived": true,
+   "share": 0.9966,
+   "routeKm": 2.309
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R5",
+   "progressM": 615.34,
+   "cause": "collision",
+   "frames": 4081,
+   "collision": true,
+   "travelM": 595.5,
+   "meanSpeedKmh": 31.52,
+   "speedRatio": 0.9834,
+   "laneShare": 0.7704,
+   "arrived": false,
+   "share": 0.209,
+   "routeKm": 2.944
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R6",
+   "progressM": 398.47,
+   "cause": "collision",
+   "frames": 2836,
+   "collision": true,
+   "travelM": 385.28,
+   "meanSpeedKmh": 29.34,
+   "speedRatio": 0.9781,
+   "laneShare": 0.8293,
+   "arrived": false,
+   "share": 0.1394,
+   "routeKm": 2.858
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R7",
+   "progressM": 2628.36,
+   "cause": "goal",
+   "frames": 13411,
+   "collision": false,
+   "travelM": 2608.72,
+   "meanSpeedKmh": 42.02,
+   "speedRatio": 0.9905,
+   "laneShare": 0.7272,
+   "arrived": true,
+   "share": 0.9951,
+   "routeKm": 2.641
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R8",
+   "progressM": 1358.71,
+   "cause": "collision",
+   "frames": 5504,
+   "collision": true,
+   "travelM": 1335.36,
+   "meanSpeedKmh": 52.41,
+   "speedRatio": 0.9736,
+   "laneShare": 0.5547,
+   "arrived": false,
+   "share": 0.5551,
+   "routeKm": 2.448
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R9",
+   "progressM": 2562.1,
+   "cause": "goal",
+   "frames": 15849,
+   "collision": false,
+   "travelM": 2505.65,
+   "meanSpeedKmh": 34.15,
+   "speedRatio": 0.9926,
+   "laneShare": 0.7493,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.57
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R10",
+   "progressM": 2001.23,
+   "cause": "goal",
+   "frames": 11637,
+   "collision": false,
+   "travelM": 1972.97,
+   "meanSpeedKmh": 36.62,
+   "speedRatio": 0.9934,
+   "laneShare": 0.6559,
+   "arrived": true,
+   "share": 0.9961,
+   "routeKm": 2.009
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R11",
+   "progressM": 2691.82,
+   "cause": "goal",
+   "frames": 13001,
+   "collision": false,
+   "travelM": 2673.53,
+   "meanSpeedKmh": 44.42,
+   "speedRatio": 0.9907,
+   "laneShare": 0.6641,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.7
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R12",
+   "progressM": 649.81,
+   "cause": "collision",
+   "frames": 2864,
+   "collision": true,
+   "travelM": 642.7,
+   "meanSpeedKmh": 48.47,
+   "speedRatio": 0.9625,
+   "laneShare": 0.4365,
+   "arrived": false,
+   "share": 0.2473,
+   "routeKm": 2.628
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R13",
+   "progressM": 2359.29,
+   "cause": "goal",
+   "frames": 11103,
+   "collision": false,
+   "travelM": 2344.82,
+   "meanSpeedKmh": 45.62,
+   "speedRatio": 0.9913,
+   "laneShare": 0.5567,
+   "arrived": true,
+   "share": 0.9967,
+   "routeKm": 2.367
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R14",
+   "progressM": 2557.57,
+   "cause": "goal",
+   "frames": 15793,
+   "collision": false,
+   "travelM": 2527.79,
+   "meanSpeedKmh": 34.57,
+   "speedRatio": 0.9932,
+   "laneShare": 0.7216,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.565
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R15",
+   "progressM": 2934.95,
+   "cause": "goal",
+   "frames": 14039,
+   "collision": false,
+   "travelM": 2904.81,
+   "meanSpeedKmh": 44.69,
+   "speedRatio": 0.9893,
+   "laneShare": 0.5716,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.943
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R16",
+   "progressM": 12.04,
+   "cause": "collision",
+   "frames": 150,
+   "collision": true,
+   "travelM": 12.58,
+   "meanSpeedKmh": 18.12,
+   "speedRatio": 0.453,
+   "laneShare": 0.7133,
+   "arrived": false,
+   "share": 0.0047,
+   "routeKm": 2.559
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R17",
+   "progressM": 104.81,
+   "cause": "collision",
+   "frames": 647,
+   "collision": true,
+   "travelM": 104.48,
+   "meanSpeedKmh": 34.88,
+   "speedRatio": 0.872,
+   "laneShare": 0.4822,
+   "arrived": false,
+   "share": 0.0387,
+   "routeKm": 2.707
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R18",
+   "progressM": 69.18,
+   "cause": "collision",
+   "frames": 523,
+   "collision": true,
+   "travelM": 66.39,
+   "meanSpeedKmh": 27.42,
+   "speedRatio": 0.8416,
+   "laneShare": 0.8451,
+   "arrived": false,
+   "share": 0.0282,
+   "routeKm": 2.452
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R19",
+   "progressM": 2186.02,
+   "cause": "goal",
+   "frames": 13168,
+   "collision": false,
+   "travelM": 2149.2,
+   "meanSpeedKmh": 35.25,
+   "speedRatio": 0.9927,
+   "laneShare": 0.6614,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.194
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R20",
+   "progressM": 971.07,
+   "cause": "collision",
+   "frames": 5193,
+   "collision": true,
+   "travelM": 946.33,
+   "meanSpeedKmh": 39.36,
+   "speedRatio": 0.984,
+   "laneShare": 0.5945,
+   "arrived": false,
+   "share": 0.3297,
+   "routeKm": 2.946
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R21",
+   "progressM": 2337.65,
+   "cause": "goal",
+   "frames": 9513,
+   "collision": false,
+   "travelM": 2324.39,
+   "meanSpeedKmh": 52.78,
+   "speedRatio": 0.9883,
+   "laneShare": 0.7537,
+   "arrived": true,
+   "share": 0.9966,
+   "routeKm": 2.346
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R22",
+   "progressM": 2263.47,
+   "cause": "goal",
+   "frames": 10392,
+   "collision": false,
+   "travelM": 2224.31,
+   "meanSpeedKmh": 46.23,
+   "speedRatio": 0.9913,
+   "laneShare": 0.6364,
+   "arrived": true,
+   "share": 0.9965,
+   "routeKm": 2.271
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R23",
+   "progressM": 2649.37,
+   "cause": "collision",
+   "frames": 14258,
+   "collision": true,
+   "travelM": 2602.64,
+   "meanSpeedKmh": 39.43,
+   "speedRatio": 0.9913,
+   "laneShare": 0.6535,
+   "arrived": false,
+   "share": 0.9768,
+   "routeKm": 2.712
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R24",
+   "progressM": 2526.94,
+   "cause": "goal",
+   "frames": 13481,
+   "collision": false,
+   "travelM": 2487.33,
+   "meanSpeedKmh": 39.85,
+   "speedRatio": 0.9885,
+   "laneShare": 0.6565,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.535
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R25",
+   "progressM": 484.12,
+   "cause": "collision",
+   "frames": 5139,
+   "collision": true,
+   "travelM": 476.64,
+   "meanSpeedKmh": 20.03,
+   "speedRatio": 0.9842,
+   "laneShare": 0.9301,
+   "arrived": false,
+   "share": 0.1725,
+   "routeKm": 2.806
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R26",
+   "progressM": 1787.52,
+   "cause": "collision",
+   "frames": 13050,
+   "collision": true,
+   "travelM": 1770.76,
+   "meanSpeedKmh": 29.31,
+   "speedRatio": 0.9943,
+   "laneShare": 0.8781,
+   "arrived": false,
+   "share": 0.8067,
+   "routeKm": 2.216
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R27",
+   "progressM": 2964.81,
+   "cause": "goal",
+   "frames": 12221,
+   "collision": false,
+   "travelM": 2943.82,
+   "meanSpeedKmh": 52.03,
+   "speedRatio": 0.9904,
+   "laneShare": 0.5446,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.973
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R28",
+   "progressM": 2202.03,
+   "cause": "goal",
+   "frames": 12621,
+   "collision": false,
+   "travelM": 2181.19,
+   "meanSpeedKmh": 37.33,
+   "speedRatio": 0.99,
+   "laneShare": 0.7361,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.21
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R29",
+   "progressM": 2561.42,
+   "cause": "goal",
+   "frames": 10271,
+   "collision": false,
+   "travelM": 2545.42,
+   "meanSpeedKmh": 53.53,
+   "speedRatio": 0.989,
+   "laneShare": 0.7456,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.569
+  },
+  {
+   "arm": "Route champion (trained here)",
+   "seed": 32,
+   "route": "R30",
+   "progressM": 2599.83,
+   "cause": "collision",
+   "frames": 15040,
+   "collision": true,
+   "travelM": 2552.61,
+   "meanSpeedKmh": 36.66,
+   "speedRatio": 0.991,
+   "laneShare": 0.6975,
+   "arrived": false,
+   "share": 0.9073,
+   "routeKm": 2.866
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R1",
+   "progressM": 83.94,
+   "cause": "collision",
+   "frames": 577,
+   "collision": true,
+   "travelM": 88.21,
+   "meanSpeedKmh": 33.02,
+   "speedRatio": 0.837,
+   "laneShare": 0.4593,
+   "arrived": false,
+   "share": 0.0338,
+   "routeKm": 2.486
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R2",
+   "progressM": 140.49,
+   "cause": "stall",
+   "frames": 912,
+   "collision": false,
+   "travelM": 139.83,
+   "meanSpeedKmh": 33.12,
+   "speedRatio": 0.8279,
+   "laneShare": 0.1723,
+   "arrived": false,
+   "share": 0.0476,
+   "routeKm": 2.953
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R3",
+   "progressM": 63.36,
+   "cause": "collision",
+   "frames": 545,
+   "collision": true,
+   "travelM": 67.08,
+   "meanSpeedKmh": 26.59,
+   "speedRatio": 0.8862,
+   "laneShare": 0.9615,
+   "arrived": false,
+   "share": 0.0231,
+   "routeKm": 2.745
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R4",
+   "progressM": 121.65,
+   "cause": "collision",
+   "frames": 779,
+   "collision": true,
+   "travelM": 113.47,
+   "meanSpeedKmh": 31.46,
+   "speedRatio": 0.7866,
+   "laneShare": 0.4737,
+   "arrived": false,
+   "share": 0.0527,
+   "routeKm": 2.309
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R5",
+   "progressM": 32.28,
+   "cause": "collision",
+   "frames": 309,
+   "collision": true,
+   "travelM": 33.48,
+   "meanSpeedKmh": 23.41,
+   "speedRatio": 0.767,
+   "laneShare": 0.521,
+   "arrived": false,
+   "share": 0.011,
+   "routeKm": 2.944
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R6",
+   "progressM": 59.72,
+   "cause": "stall",
+   "frames": 551,
+   "collision": false,
+   "travelM": 59.78,
+   "meanSpeedKmh": 23.43,
+   "speedRatio": 0.7811,
+   "laneShare": 0.2836,
+   "arrived": false,
+   "share": 0.0209,
+   "routeKm": 2.858
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R7",
+   "progressM": 143.09,
+   "cause": "collision",
+   "frames": 1112,
+   "collision": true,
+   "travelM": 143.43,
+   "meanSpeedKmh": 27.86,
+   "speedRatio": 0.9287,
+   "laneShare": 0.1385,
+   "arrived": false,
+   "share": 0.0542,
+   "routeKm": 2.641
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R8",
+   "progressM": 43.75,
+   "cause": "collision",
+   "frames": 281,
+   "collision": true,
+   "travelM": 44.02,
+   "meanSpeedKmh": 33.84,
+   "speedRatio": 0.4834,
+   "laneShare": 0.8007,
+   "arrived": false,
+   "share": 0.0179,
+   "routeKm": 2.448
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R9",
+   "progressM": 50,
+   "cause": "collision",
+   "frames": 438,
+   "collision": true,
+   "travelM": 49.65,
+   "meanSpeedKmh": 24.49,
+   "speedRatio": 0.8162,
+   "laneShare": 0.6324,
+   "arrived": false,
+   "share": 0.0195,
+   "routeKm": 2.57
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R10",
+   "progressM": 0,
+   "cause": "reverse",
+   "frames": 76,
+   "collision": false,
+   "travelM": 1.63,
+   "meanSpeedKmh": 4.62,
+   "speedRatio": 0.154,
+   "laneShare": 0,
+   "arrived": false,
+   "share": 0,
+   "routeKm": 2.009
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R11",
+   "progressM": 6.16,
+   "cause": "stall",
+   "frames": 151,
+   "collision": false,
+   "travelM": 6.27,
+   "meanSpeedKmh": 8.96,
+   "speedRatio": 0.2987,
+   "laneShare": 0.26,
+   "arrived": false,
+   "share": 0.0023,
+   "routeKm": 2.7
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R12",
+   "progressM": 90.61,
+   "cause": "collision",
+   "frames": 497,
+   "collision": true,
+   "travelM": 90.98,
+   "meanSpeedKmh": 39.54,
+   "speedRatio": 0.7908,
+   "laneShare": 0.0201,
+   "arrived": false,
+   "share": 0.0345,
+   "routeKm": 2.628
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R13",
+   "progressM": 25.26,
+   "cause": "stall",
+   "frames": 287,
+   "collision": false,
+   "travelM": 25.55,
+   "meanSpeedKmh": 19.23,
+   "speedRatio": 0.4807,
+   "laneShare": 0.4545,
+   "arrived": false,
+   "share": 0.0107,
+   "routeKm": 2.367
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R14",
+   "progressM": 38.79,
+   "cause": "collision",
+   "frames": 306,
+   "collision": true,
+   "travelM": 40.36,
+   "meanSpeedKmh": 28.49,
+   "speedRatio": 0.7123,
+   "laneShare": 0.5458,
+   "arrived": false,
+   "share": 0.0151,
+   "routeKm": 2.565
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R15",
+   "progressM": 46.84,
+   "cause": "collision",
+   "frames": 291,
+   "collision": true,
+   "travelM": 47.21,
+   "meanSpeedKmh": 35.04,
+   "speedRatio": 0.5006,
+   "laneShare": 0.3918,
+   "arrived": false,
+   "share": 0.0159,
+   "routeKm": 2.943
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R16",
+   "progressM": 17.75,
+   "cause": "collision",
+   "frames": 191,
+   "collision": true,
+   "travelM": 18.76,
+   "meanSpeedKmh": 21.22,
+   "speedRatio": 0.5304,
+   "laneShare": 0.2932,
+   "arrived": false,
+   "share": 0.0069,
+   "routeKm": 2.559
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R17",
+   "progressM": 0.89,
+   "cause": "stall",
+   "frames": 69,
+   "collision": false,
+   "travelM": 1.02,
+   "meanSpeedKmh": 3.18,
+   "speedRatio": 0.0794,
+   "laneShare": 0.0441,
+   "arrived": false,
+   "share": 0.0003,
+   "routeKm": 2.707
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R18",
+   "progressM": 14.97,
+   "cause": "stall",
+   "frames": 225,
+   "collision": false,
+   "travelM": 15.09,
+   "meanSpeedKmh": 14.49,
+   "speedRatio": 0.3622,
+   "laneShare": 0.1027,
+   "arrived": false,
+   "share": 0.0061,
+   "routeKm": 2.452
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R19",
+   "progressM": 68.61,
+   "cause": "collision",
+   "frames": 455,
+   "collision": true,
+   "travelM": 68.92,
+   "meanSpeedKmh": 32.72,
+   "speedRatio": 0.8179,
+   "laneShare": 0.5319,
+   "arrived": false,
+   "share": 0.0313,
+   "routeKm": 2.194
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R20",
+   "progressM": 68.86,
+   "cause": "collision",
+   "frames": 590,
+   "collision": true,
+   "travelM": 82.95,
+   "meanSpeedKmh": 30.37,
+   "speedRatio": 0.7592,
+   "laneShare": 0.278,
+   "arrived": false,
+   "share": 0.0234,
+   "routeKm": 2.946
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R21",
+   "progressM": 77.82,
+   "cause": "collision",
+   "frames": 511,
+   "collision": true,
+   "travelM": 78.35,
+   "meanSpeedKmh": 33.12,
+   "speedRatio": 0.8336,
+   "laneShare": 0.1057,
+   "arrived": false,
+   "share": 0.0332,
+   "routeKm": 2.346
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R22",
+   "progressM": 71.23,
+   "cause": "collision",
+   "frames": 576,
+   "collision": true,
+   "travelM": 71.39,
+   "meanSpeedKmh": 26.77,
+   "speedRatio": 0.8924,
+   "laneShare": 0.3715,
+   "arrived": false,
+   "share": 0.0314,
+   "routeKm": 2.271
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R23",
+   "progressM": 33.73,
+   "cause": "collision",
+   "frames": 270,
+   "collision": true,
+   "travelM": 34.66,
+   "meanSpeedKmh": 27.73,
+   "speedRatio": 0.6932,
+   "laneShare": 0.2259,
+   "arrived": false,
+   "share": 0.0124,
+   "routeKm": 2.712
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R24",
+   "progressM": 46.9,
+   "cause": "stall",
+   "frames": 444,
+   "collision": false,
+   "travelM": 45.44,
+   "meanSpeedKmh": 22.1,
+   "speedRatio": 0.7368,
+   "laneShare": 0.8059,
+   "arrived": false,
+   "share": 0.0185,
+   "routeKm": 2.535
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R25",
+   "progressM": 13.78,
+   "cause": "collision",
+   "frames": 187,
+   "collision": true,
+   "travelM": 19.29,
+   "meanSpeedKmh": 22.28,
+   "speedRatio": 0.557,
+   "laneShare": 0.8663,
+   "arrived": false,
+   "share": 0.0049,
+   "routeKm": 2.806
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R26",
+   "progressM": 177.22,
+   "cause": "collision",
+   "frames": 1182,
+   "collision": true,
+   "travelM": 177.48,
+   "meanSpeedKmh": 32.43,
+   "speedRatio": 0.9432,
+   "laneShare": 0.1151,
+   "arrived": false,
+   "share": 0.08,
+   "routeKm": 2.216
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R27",
+   "progressM": 69.45,
+   "cause": "stall",
+   "frames": 618,
+   "collision": false,
+   "travelM": 69.6,
+   "meanSpeedKmh": 24.33,
+   "speedRatio": 0.8109,
+   "laneShare": 0.0697,
+   "arrived": false,
+   "share": 0.0234,
+   "routeKm": 2.973
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R28",
+   "progressM": 182.65,
+   "cause": "collision",
+   "frames": 1086,
+   "collision": true,
+   "travelM": 185.47,
+   "meanSpeedKmh": 36.89,
+   "speedRatio": 0.9222,
+   "laneShare": 0.3297,
+   "arrived": false,
+   "share": 0.0827,
+   "routeKm": 2.21
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R29",
+   "progressM": 49.93,
+   "cause": "collision",
+   "frames": 389,
+   "collision": true,
+   "travelM": 55.65,
+   "meanSpeedKmh": 30.9,
+   "speedRatio": 0.7843,
+   "laneShare": 0.8252,
+   "arrived": false,
+   "share": 0.0194,
+   "routeKm": 2.569
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 31,
+   "route": "R30",
+   "progressM": 20.18,
+   "cause": "stall",
+   "frames": 340,
+   "collision": false,
+   "travelM": 18.14,
+   "meanSpeedKmh": 11.53,
+   "speedRatio": 0.2878,
+   "laneShare": 0.0855,
+   "arrived": false,
+   "share": 0.007,
+   "routeKm": 2.866
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R1",
+   "progressM": 1147.65,
+   "cause": "collision",
+   "frames": 6000,
+   "collision": true,
+   "travelM": 1144.44,
+   "meanSpeedKmh": 41.2,
+   "speedRatio": 0.9721,
+   "laneShare": 0.9391,
+   "arrived": false,
+   "share": 0.4616,
+   "routeKm": 2.486
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R2",
+   "progressM": 7.33,
+   "cause": "collision",
+   "frames": 119,
+   "collision": true,
+   "travelM": 7.93,
+   "meanSpeedKmh": 14.4,
+   "speedRatio": 0.36,
+   "laneShare": 1,
+   "arrived": false,
+   "share": 0.0025,
+   "routeKm": 2.953
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R3",
+   "progressM": 358.44,
+   "cause": "collision",
+   "frames": 2585,
+   "collision": true,
+   "travelM": 350.82,
+   "meanSpeedKmh": 29.31,
+   "speedRatio": 0.9746,
+   "laneShare": 0.9849,
+   "arrived": false,
+   "share": 0.1306,
+   "routeKm": 2.745
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R4",
+   "progressM": 9.79,
+   "cause": "collision",
+   "frames": 146,
+   "collision": true,
+   "travelM": 10.71,
+   "meanSpeedKmh": 15.84,
+   "speedRatio": 0.3961,
+   "laneShare": 1,
+   "arrived": false,
+   "share": 0.0042,
+   "routeKm": 2.309
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R5",
+   "progressM": 89.52,
+   "cause": "collision",
+   "frames": 596,
+   "collision": true,
+   "travelM": 87.81,
+   "meanSpeedKmh": 31.82,
+   "speedRatio": 0.8874,
+   "laneShare": 0.7047,
+   "arrived": false,
+   "share": 0.0304,
+   "routeKm": 2.944
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R6",
+   "progressM": 62.97,
+   "cause": "collision",
+   "frames": 522,
+   "collision": true,
+   "travelM": 63.89,
+   "meanSpeedKmh": 26.44,
+   "speedRatio": 0.8812,
+   "laneShare": 0.9368,
+   "arrived": false,
+   "share": 0.022,
+   "routeKm": 2.858
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R7",
+   "progressM": 927.13,
+   "cause": "collision",
+   "frames": 6206,
+   "collision": true,
+   "travelM": 910.91,
+   "meanSpeedKmh": 31.7,
+   "speedRatio": 0.9868,
+   "laneShare": 0.908,
+   "arrived": false,
+   "share": 0.351,
+   "routeKm": 2.641
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R8",
+   "progressM": 2087.22,
+   "cause": "collision",
+   "frames": 9361,
+   "collision": true,
+   "travelM": 2042.76,
+   "meanSpeedKmh": 47.14,
+   "speedRatio": 0.9807,
+   "laneShare": 0.8574,
+   "arrived": false,
+   "share": 0.8527,
+   "routeKm": 2.448
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R9",
+   "progressM": 156.28,
+   "cause": "collision",
+   "frames": 1184,
+   "collision": true,
+   "travelM": 155.83,
+   "meanSpeedKmh": 28.43,
+   "speedRatio": 0.9476,
+   "laneShare": 0.9147,
+   "arrived": false,
+   "share": 0.0608,
+   "routeKm": 2.57
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R10",
+   "progressM": 535.82,
+   "cause": "collision",
+   "frames": 3295,
+   "collision": true,
+   "travelM": 525.18,
+   "meanSpeedKmh": 34.43,
+   "speedRatio": 0.9795,
+   "laneShare": 0.8683,
+   "arrived": false,
+   "share": 0.2667,
+   "routeKm": 2.009
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R11",
+   "progressM": 510.49,
+   "cause": "collision",
+   "frames": 3708,
+   "collision": true,
+   "travelM": 505.52,
+   "meanSpeedKmh": 29.45,
+   "speedRatio": 0.9808,
+   "laneShare": 0.9318,
+   "arrived": false,
+   "share": 0.1891,
+   "routeKm": 2.7
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R12",
+   "progressM": 649.36,
+   "cause": "collision",
+   "frames": 2839,
+   "collision": true,
+   "travelM": 636.72,
+   "meanSpeedKmh": 48.44,
+   "speedRatio": 0.9621,
+   "laneShare": 0.8099,
+   "arrived": false,
+   "share": 0.2471,
+   "routeKm": 2.628
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R13",
+   "progressM": 640.46,
+   "cause": "collision",
+   "frames": 3500,
+   "collision": true,
+   "travelM": 632.79,
+   "meanSpeedKmh": 39.05,
+   "speedRatio": 0.9763,
+   "laneShare": 0.8483,
+   "arrived": false,
+   "share": 0.2706,
+   "routeKm": 2.367
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R14",
+   "progressM": 32.78,
+   "cause": "collision",
+   "frames": 263,
+   "collision": true,
+   "travelM": 33.36,
+   "meanSpeedKmh": 27.4,
+   "speedRatio": 0.685,
+   "laneShare": 0.8783,
+   "arrived": false,
+   "share": 0.0128,
+   "routeKm": 2.565
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R15",
+   "progressM": 2468.03,
+   "cause": "collision",
+   "frames": 11587,
+   "collision": true,
+   "travelM": 2447.54,
+   "meanSpeedKmh": 45.63,
+   "speedRatio": 0.9866,
+   "laneShare": 0.8797,
+   "arrived": false,
+   "share": 0.8387,
+   "routeKm": 2.943
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R16",
+   "progressM": 12.14,
+   "cause": "collision",
+   "frames": 150,
+   "collision": true,
+   "travelM": 12.58,
+   "meanSpeedKmh": 18.12,
+   "speedRatio": 0.453,
+   "laneShare": 0.5867,
+   "arrived": false,
+   "share": 0.0047,
+   "routeKm": 2.559
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R17",
+   "progressM": 166.98,
+   "cause": "collision",
+   "frames": 912,
+   "collision": true,
+   "travelM": 153.63,
+   "meanSpeedKmh": 36.39,
+   "speedRatio": 0.9051,
+   "laneShare": 0.8048,
+   "arrived": false,
+   "share": 0.0617,
+   "routeKm": 2.707
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R18",
+   "progressM": 68.82,
+   "cause": "collision",
+   "frames": 514,
+   "collision": true,
+   "travelM": 65.04,
+   "meanSpeedKmh": 27.33,
+   "speedRatio": 0.8387,
+   "laneShare": 0.7588,
+   "arrived": false,
+   "share": 0.0281,
+   "routeKm": 2.452
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R19",
+   "progressM": 2186.04,
+   "cause": "goal",
+   "frames": 13114,
+   "collision": false,
+   "travelM": 2139.23,
+   "meanSpeedKmh": 35.24,
+   "speedRatio": 0.9924,
+   "laneShare": 0.8577,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.194
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R20",
+   "progressM": 640.11,
+   "cause": "collision",
+   "frames": 3509,
+   "collision": true,
+   "travelM": 634.45,
+   "meanSpeedKmh": 39.05,
+   "speedRatio": 0.9764,
+   "laneShare": 0.8307,
+   "arrived": false,
+   "share": 0.2173,
+   "routeKm": 2.946
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R21",
+   "progressM": 1446.48,
+   "cause": "collision",
+   "frames": 5528,
+   "collision": true,
+   "travelM": 1437.99,
+   "meanSpeedKmh": 56.19,
+   "speedRatio": 0.9767,
+   "laneShare": 0.9433,
+   "arrived": false,
+   "share": 0.6167,
+   "routeKm": 2.346
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R22",
+   "progressM": 2011.35,
+   "cause": "collision",
+   "frames": 9499,
+   "collision": true,
+   "travelM": 1969.53,
+   "meanSpeedKmh": 44.79,
+   "speedRatio": 0.9881,
+   "laneShare": 0.8691,
+   "arrived": false,
+   "share": 0.8855,
+   "routeKm": 2.271
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R23",
+   "progressM": 114.74,
+   "cause": "collision",
+   "frames": 630,
+   "collision": true,
+   "travelM": 106,
+   "meanSpeedKmh": 36.34,
+   "speedRatio": 0.8608,
+   "laneShare": 0.7238,
+   "arrived": false,
+   "share": 0.0423,
+   "routeKm": 2.712
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R24",
+   "progressM": 168.58,
+   "cause": "collision",
+   "frames": 1215,
+   "collision": true,
+   "travelM": 160.11,
+   "meanSpeedKmh": 28.46,
+   "speedRatio": 0.9488,
+   "laneShare": 0.8016,
+   "arrived": false,
+   "share": 0.0665,
+   "routeKm": 2.535
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R25",
+   "progressM": 483.95,
+   "cause": "collision",
+   "frames": 5130,
+   "collision": true,
+   "travelM": 473.55,
+   "meanSpeedKmh": 19.94,
+   "speedRatio": 0.9829,
+   "laneShare": 0.8928,
+   "arrived": false,
+   "share": 0.1724,
+   "routeKm": 2.806
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R26",
+   "progressM": 495.32,
+   "cause": "collision",
+   "frames": 2893,
+   "collision": true,
+   "travelM": 494.34,
+   "meanSpeedKmh": 36.91,
+   "speedRatio": 0.9768,
+   "laneShare": 0.8908,
+   "arrived": false,
+   "share": 0.2235,
+   "routeKm": 2.216
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R27",
+   "progressM": 2964.88,
+   "cause": "goal",
+   "frames": 12221,
+   "collision": false,
+   "travelM": 2941.2,
+   "meanSpeedKmh": 51.98,
+   "speedRatio": 0.9901,
+   "laneShare": 0.825,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.973
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R28",
+   "progressM": 1833.9,
+   "cause": "collision",
+   "frames": 10978,
+   "collision": true,
+   "travelM": 1823.69,
+   "meanSpeedKmh": 35.88,
+   "speedRatio": 0.9881,
+   "laneShare": 0.8959,
+   "arrived": false,
+   "share": 0.8299,
+   "routeKm": 2.21
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R29",
+   "progressM": 924.47,
+   "cause": "collision",
+   "frames": 3884,
+   "collision": true,
+   "travelM": 923.75,
+   "meanSpeedKmh": 51.37,
+   "speedRatio": 0.9676,
+   "laneShare": 0.9469,
+   "arrived": false,
+   "share": 0.3598,
+   "routeKm": 2.569
+  },
+  {
+   "arm": "GA from scratch, 10 generations",
+   "seed": 32,
+   "route": "R30",
+   "progressM": 12.69,
+   "cause": "collision",
+   "frames": 155,
+   "collision": true,
+   "travelM": 13.43,
+   "meanSpeedKmh": 18.72,
+   "speedRatio": 0.468,
+   "laneShare": 0.8452,
+   "arrived": false,
+   "share": 0.0044,
+   "routeKm": 2.866
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R1",
+   "progressM": 2478.22,
+   "cause": "goal",
+   "frames": 11638,
+   "collision": false,
+   "travelM": 2470.09,
+   "meanSpeedKmh": 45.84,
+   "speedRatio": 0.9899,
+   "laneShare": 0.4589,
+   "arrived": true,
+   "share": 0.9968,
+   "routeKm": 2.486
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R2",
+   "progressM": 2906.43,
+   "cause": "collision",
+   "frames": 13696,
+   "collision": true,
+   "travelM": 2877.17,
+   "meanSpeedKmh": 45.38,
+   "speedRatio": 0.9893,
+   "laneShare": 0.6684,
+   "arrived": false,
+   "share": 0.9841,
+   "routeKm": 2.953
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R3",
+   "progressM": 2736.71,
+   "cause": "goal",
+   "frames": 16492,
+   "collision": false,
+   "travelM": 2671.49,
+   "meanSpeedKmh": 34.99,
+   "speedRatio": 0.9921,
+   "laneShare": 0.7682,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.745
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R4",
+   "progressM": 2301.18,
+   "cause": "goal",
+   "frames": 11048,
+   "collision": false,
+   "travelM": 2264.13,
+   "meanSpeedKmh": 44.27,
+   "speedRatio": 0.9873,
+   "laneShare": 0.6671,
+   "arrived": true,
+   "share": 0.9966,
+   "routeKm": 2.309
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R5",
+   "progressM": 615.34,
+   "cause": "collision",
+   "frames": 4081,
+   "collision": true,
+   "travelM": 595.5,
+   "meanSpeedKmh": 31.52,
+   "speedRatio": 0.9834,
+   "laneShare": 0.7704,
+   "arrived": false,
+   "share": 0.209,
+   "routeKm": 2.944
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R6",
+   "progressM": 398.47,
+   "cause": "collision",
+   "frames": 2836,
+   "collision": true,
+   "travelM": 385.28,
+   "meanSpeedKmh": 29.34,
+   "speedRatio": 0.9781,
+   "laneShare": 0.8293,
+   "arrived": false,
+   "share": 0.1394,
+   "routeKm": 2.858
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R7",
+   "progressM": 2628.36,
+   "cause": "goal",
+   "frames": 13411,
+   "collision": false,
+   "travelM": 2608.72,
+   "meanSpeedKmh": 42.02,
+   "speedRatio": 0.9905,
+   "laneShare": 0.7272,
+   "arrived": true,
+   "share": 0.9951,
+   "routeKm": 2.641
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R8",
+   "progressM": 1358.71,
+   "cause": "collision",
+   "frames": 5504,
+   "collision": true,
+   "travelM": 1335.36,
+   "meanSpeedKmh": 52.41,
+   "speedRatio": 0.9736,
+   "laneShare": 0.5547,
+   "arrived": false,
+   "share": 0.5551,
+   "routeKm": 2.448
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R9",
+   "progressM": 2562.1,
+   "cause": "goal",
+   "frames": 15849,
+   "collision": false,
+   "travelM": 2505.65,
+   "meanSpeedKmh": 34.15,
+   "speedRatio": 0.9926,
+   "laneShare": 0.7493,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.57
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R10",
+   "progressM": 2001.23,
+   "cause": "goal",
+   "frames": 11637,
+   "collision": false,
+   "travelM": 1972.97,
+   "meanSpeedKmh": 36.62,
+   "speedRatio": 0.9934,
+   "laneShare": 0.6559,
+   "arrived": true,
+   "share": 0.9961,
+   "routeKm": 2.009
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R11",
+   "progressM": 2691.82,
+   "cause": "goal",
+   "frames": 13001,
+   "collision": false,
+   "travelM": 2673.53,
+   "meanSpeedKmh": 44.42,
+   "speedRatio": 0.9907,
+   "laneShare": 0.6641,
+   "arrived": true,
+   "share": 0.9971,
+   "routeKm": 2.7
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R12",
+   "progressM": 649.81,
+   "cause": "collision",
+   "frames": 2864,
+   "collision": true,
+   "travelM": 642.7,
+   "meanSpeedKmh": 48.47,
+   "speedRatio": 0.9625,
+   "laneShare": 0.4365,
+   "arrived": false,
+   "share": 0.2473,
+   "routeKm": 2.628
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R13",
+   "progressM": 2359.29,
+   "cause": "goal",
+   "frames": 11103,
+   "collision": false,
+   "travelM": 2344.82,
+   "meanSpeedKmh": 45.62,
+   "speedRatio": 0.9913,
+   "laneShare": 0.5567,
+   "arrived": true,
+   "share": 0.9967,
+   "routeKm": 2.367
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R14",
+   "progressM": 2557.57,
+   "cause": "goal",
+   "frames": 15793,
+   "collision": false,
+   "travelM": 2527.79,
+   "meanSpeedKmh": 34.57,
+   "speedRatio": 0.9932,
+   "laneShare": 0.7216,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.565
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R15",
+   "progressM": 2934.95,
+   "cause": "goal",
+   "frames": 14039,
+   "collision": false,
+   "travelM": 2904.81,
+   "meanSpeedKmh": 44.69,
+   "speedRatio": 0.9893,
+   "laneShare": 0.5716,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.943
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R16",
+   "progressM": 12.04,
+   "cause": "collision",
+   "frames": 150,
+   "collision": true,
+   "travelM": 12.58,
+   "meanSpeedKmh": 18.12,
+   "speedRatio": 0.453,
+   "laneShare": 0.7133,
+   "arrived": false,
+   "share": 0.0047,
+   "routeKm": 2.559
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R17",
+   "progressM": 104.81,
+   "cause": "collision",
+   "frames": 647,
+   "collision": true,
+   "travelM": 104.48,
+   "meanSpeedKmh": 34.88,
+   "speedRatio": 0.872,
+   "laneShare": 0.4822,
+   "arrived": false,
+   "share": 0.0387,
+   "routeKm": 2.707
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R18",
+   "progressM": 69.18,
+   "cause": "collision",
+   "frames": 523,
+   "collision": true,
+   "travelM": 66.39,
+   "meanSpeedKmh": 27.42,
+   "speedRatio": 0.8416,
+   "laneShare": 0.8451,
+   "arrived": false,
+   "share": 0.0282,
+   "routeKm": 2.452
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R19",
+   "progressM": 2186.02,
+   "cause": "goal",
+   "frames": 13168,
+   "collision": false,
+   "travelM": 2149.2,
+   "meanSpeedKmh": 35.25,
+   "speedRatio": 0.9927,
+   "laneShare": 0.6614,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.194
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R20",
+   "progressM": 971.07,
+   "cause": "collision",
+   "frames": 5193,
+   "collision": true,
+   "travelM": 946.33,
+   "meanSpeedKmh": 39.36,
+   "speedRatio": 0.984,
+   "laneShare": 0.5945,
+   "arrived": false,
+   "share": 0.3297,
+   "routeKm": 2.946
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R21",
+   "progressM": 2337.65,
+   "cause": "goal",
+   "frames": 9513,
+   "collision": false,
+   "travelM": 2324.39,
+   "meanSpeedKmh": 52.78,
+   "speedRatio": 0.9883,
+   "laneShare": 0.7537,
+   "arrived": true,
+   "share": 0.9966,
+   "routeKm": 2.346
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R22",
+   "progressM": 2263.47,
+   "cause": "goal",
+   "frames": 10392,
+   "collision": false,
+   "travelM": 2224.31,
+   "meanSpeedKmh": 46.23,
+   "speedRatio": 0.9913,
+   "laneShare": 0.6364,
+   "arrived": true,
+   "share": 0.9965,
+   "routeKm": 2.271
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R23",
+   "progressM": 2649.37,
+   "cause": "collision",
+   "frames": 14258,
+   "collision": true,
+   "travelM": 2602.64,
+   "meanSpeedKmh": 39.43,
+   "speedRatio": 0.9913,
+   "laneShare": 0.6535,
+   "arrived": false,
+   "share": 0.9768,
+   "routeKm": 2.712
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R24",
+   "progressM": 2526.94,
+   "cause": "goal",
+   "frames": 13481,
+   "collision": false,
+   "travelM": 2487.33,
+   "meanSpeedKmh": 39.85,
+   "speedRatio": 0.9885,
+   "laneShare": 0.6565,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.535
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R25",
+   "progressM": 484.12,
+   "cause": "collision",
+   "frames": 5139,
+   "collision": true,
+   "travelM": 476.64,
+   "meanSpeedKmh": 20.03,
+   "speedRatio": 0.9842,
+   "laneShare": 0.9301,
+   "arrived": false,
+   "share": 0.1725,
+   "routeKm": 2.806
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R26",
+   "progressM": 1787.52,
+   "cause": "collision",
+   "frames": 13050,
+   "collision": true,
+   "travelM": 1770.76,
+   "meanSpeedKmh": 29.31,
+   "speedRatio": 0.9943,
+   "laneShare": 0.8781,
+   "arrived": false,
+   "share": 0.8067,
+   "routeKm": 2.216
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R27",
+   "progressM": 2964.81,
+   "cause": "goal",
+   "frames": 12221,
+   "collision": false,
+   "travelM": 2943.82,
+   "meanSpeedKmh": 52.03,
+   "speedRatio": 0.9904,
+   "laneShare": 0.5446,
+   "arrived": true,
+   "share": 0.9973,
+   "routeKm": 2.973
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R28",
+   "progressM": 2202.03,
+   "cause": "goal",
+   "frames": 12621,
+   "collision": false,
+   "travelM": 2181.19,
+   "meanSpeedKmh": 37.33,
+   "speedRatio": 0.99,
+   "laneShare": 0.7361,
+   "arrived": true,
+   "share": 0.9964,
+   "routeKm": 2.21
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R29",
+   "progressM": 2561.42,
+   "cause": "goal",
+   "frames": 10271,
+   "collision": false,
+   "travelM": 2545.42,
+   "meanSpeedKmh": 53.53,
+   "speedRatio": 0.989,
+   "laneShare": 0.7456,
+   "arrived": true,
+   "share": 0.9969,
+   "routeKm": 2.569
+  },
+  {
+   "arm": "Shipped route champion (simulation/pretrained.js)",
+   "seed": null,
+   "route": "R30",
+   "progressM": 2599.83,
+   "cause": "collision",
+   "frames": 15040,
+   "collision": true,
+   "travelM": 2552.61,
+   "meanSpeedKmh": 36.66,
+   "speedRatio": 0.991,
+   "laneShare": 0.6975,
+   "arrived": false,
+   "share": 0.9073,
+   "routeKm": 2.866
+  }
+ ]
+}

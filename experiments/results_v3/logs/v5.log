@@ -1,0 +1,16 @@
+v3 protocol (smoke=false, jobs=2) -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3
+
+[V5] Ablations
+  Milestone 1: 5-12-10-4 step, σ 0.3, 5 beams   246 params, train 1656 m, val 284 ± 46 m
+  no hidden layer (5-4)                          24 params, train 1656 m, val 568 ± 337 m
+  one hidden layer (5-6-4)                       64 params, train 1655 m, val 357 ± 173 m
+  wide (5-24-16-4)                              612 params, train 1654 m, val 341 ± 275 m
+  tanh hidden units                             246 params, train 1652 m, val 326 ± 57 m
+  mutation σ 0.1                                246 params, train 1655 m, val 421 ± 160 m
+  mutation σ 0.6                                246 params, train 1658 m, val 239 ± 65 m
+  3 beams                                       222 params, train 972 m, val 195 ± 101 m
+  9 beams                                       294 params, train 1655 m, val 449 ± 99 m
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/v5_ablations.json
+  -> /Users/deeghayuadhikari/Documents/GitHub/NN-Auto-Car_simulator/experiments/results_v3/run_manifest.json
+
+Done in 2854.9 s

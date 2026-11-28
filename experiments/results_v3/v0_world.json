@@ -1,0 +1,841 @@
+{
+ "meta": {
+  "wallSeconds": 4.28,
+  "cpuSeconds": 3.71
+ },
+ "map": "kadawatha",
+ "name": "Kadawatha",
+ "center": {
+  "lat": 7.0020731,
+  "lon": 79.9516883
+ },
+ "radiusM": 2400,
+ "fetchedAt": "2026-09-27T15:47:25.275Z",
+ "pixelsPerMeter": 10,
+ "nodes": 5432,
+ "segments": 5671,
+ "roadKm": 230.76,
+ "ways": 1093,
+ "namedRoads": 83,
+ "byClass": {
+  "residential": {
+   "segments": 3313,
+   "km": 129.387
+  },
+  "unclassified": {
+   "segments": 148,
+   "km": 5.052
+  },
+  "tertiary": {
+   "segments": 484,
+   "km": 18.065
+  },
+  "primary": {
+   "segments": 372,
+   "km": 15.74
+  },
+  "living_street": {
+   "segments": 935,
+   "km": 34.727
+  },
+  "trunk": {
+   "segments": 251,
+   "km": 11.932
+  },
+  "secondary": {
+   "segments": 23,
+   "km": 0.639
+  },
+  "motorway": {
+   "segments": 145,
+   "km": 15.217
+  }
+ },
+ "bySpeedLimitKmh": {
+  "10": {
+   "segments": 4,
+   "km": 0.148
+  },
+  "15": {
+   "segments": 21,
+   "km": 0.671
+  },
+  "20": {
+   "segments": 983,
+   "km": 36.787
+  },
+  "30": {
+   "segments": 1842,
+   "km": 73.582
+  },
+  "40": {
+   "segments": 2088,
+   "km": 77.288
+  },
+  "50": {
+   "segments": 121,
+   "km": 4.346
+  },
+  "60": {
+   "segments": 352,
+   "km": 15.864
+  },
+  "70": {
+   "segments": 182,
+   "km": 9.05
+  },
+  "100": {
+   "segments": 78,
+   "km": 13.024
+  }
+ },
+ "speedTaggedSegments": 3178,
+ "links": 119,
+ "oneWay": {
+  "segments": 523,
+  "km": 32.073
+ },
+ "levels": [
+  {
+   "level": -1,
+   "segments": 1,
+   "km": 0.044
+  },
+  {
+   "level": 0,
+   "segments": 5487,
+   "km": 217.098
+  },
+  {
+   "level": 1,
+   "segments": 170,
+   "km": 12.456
+  },
+  {
+   "level": 2,
+   "segments": 10,
+   "km": 0.952
+  },
+  {
+   "level": 3,
+   "segments": 3,
+   "km": 0.208
+  }
+ ],
+ "separatedSegments": 119,
+ "borders": {
+  "segments": 36622,
+  "km": 454.09
+ },
+ "buildings": 3943,
+ "areas": 7,
+ "rails": 0,
+ "extentKm": {
+  "width": 5.705,
+  "height": 5.473
+ },
+ "bounds": {
+  "minX": -28526.90573108633,
+  "minY": -27747.85503470497,
+  "maxX": 28525.579854126623,
+  "maxY": 26980.56749846634
+ },
+ "degreeHistogram": {
+  "1": 717,
+  "2": 3602,
+  "3": 1033,
+  "4": 79,
+  "6": 1
+ },
+ "reachability": {
+  "twoWay": {
+   "nodes": 5432,
+   "nodeShare": 1,
+   "roadKm": 230.76,
+   "farthestKm": 6.299
+  },
+  "oneWayRespected": {
+   "nodes": 5351,
+   "nodeShare": 0.9851,
+   "roadKm": 222.6,
+   "farthestKm": 5.858
+  }
+ },
+ "trainingStart": {
+  "x": 164.85070201151325,
+  "y": 1140.237827802677,
+  "heading": 0.5157,
+  "highway": "primary",
+  "name": "Kadawatha - Mawaramandiya Road",
+  "degree": 2
+ },
+ "poses": {
+  "rule": "degree >= 2 node on a two-way through road (no one-way, service or living street; 80 m clear of one-way roads), reachable from the training start, >= 2 km of road from it, >= 250 m from the training start and >= 150 m from each other; seeded shuffle",
+  "seed": 22791,
+  "candidates": 3075,
+  "val": [
+   {
+    "id": "V1",
+    "x": 2637.169273270916,
+    "y": -1959.0432784221487,
+    "heading": 1.9712,
+    "degree": 2,
+    "highway": "primary",
+    "name": "Kadawatha-Ganemulla Road",
+    "xM": 263.7,
+    "yM": -195.9
+   },
+   {
+    "id": "V2",
+    "x": -1339.025239770859,
+    "y": 5462.21611216679,
+    "heading": -1.6472,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -133.9,
+    "yM": 546.2
+   },
+   {
+    "id": "V3",
+    "x": 1491.2801106729803,
+    "y": 19305.748842463956,
+    "heading": 0.9624,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 149.1,
+    "yM": 1930.6
+   },
+   {
+    "id": "V4",
+    "x": 5844.244659815328,
+    "y": -24555.42153425977,
+    "heading": 2.455,
+    "degree": 2,
+    "highway": "primary",
+    "name": "Kadawatha-Ganemulla Road",
+    "xM": 584.4,
+    "yM": -2455.5
+   },
+   {
+    "id": "V5",
+    "x": -5498.964201511787,
+    "y": -10856.0484625758,
+    "heading": 0.1576,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -549.9,
+    "yM": -1085.6
+   },
+   {
+    "id": "V6",
+    "x": -6834.564259135421,
+    "y": -6121.85527276753,
+    "heading": 1.0923,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -683.5,
+    "yM": -612.2
+   },
+   {
+    "id": "V7",
+    "x": -11499.772832344368,
+    "y": 4807.403400420816,
+    "heading": -0.3234,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -1150,
+    "yM": 480.7
+   },
+   {
+    "id": "V8",
+    "x": 5770.437509047685,
+    "y": 6853.220433381916,
+    "heading": 0.6684,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 577,
+    "yM": 685.3
+   },
+   {
+    "id": "V9",
+    "x": 2466.904573664762,
+    "y": -18828.88464366253,
+    "heading": 1.0837,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 246.7,
+    "yM": -1882.9
+   },
+   {
+    "id": "V10",
+    "x": -14781.207818388328,
+    "y": 5138.016474211445,
+    "heading": 0.0377,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -1478.1,
+    "yM": 513.8
+   },
+   {
+    "id": "V11",
+    "x": 14201.799586916663,
+    "y": -15913.39226804494,
+    "heading": 2.0548,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 1420.2,
+    "yM": -1591.3
+   },
+   {
+    "id": "V12",
+    "x": 2866.1040283560023,
+    "y": -15281.99561679154,
+    "heading": -0.4764,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 286.6,
+    "yM": -1528.2
+   },
+   {
+    "id": "V13",
+    "x": -19099.810056334023,
+    "y": -12464.825982568438,
+    "heading": -1.5489,
+    "degree": 2,
+    "highway": "unclassified",
+    "name": null,
+    "xM": -1910,
+    "yM": -1246.5
+   },
+   {
+    "id": "V14",
+    "x": -14064.792301059055,
+    "y": 6786.5451925359885,
+    "heading": 1.9814,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Jinasena Mawatha",
+    "xM": -1406.5,
+    "yM": 678.7
+   },
+   {
+    "id": "V15",
+    "x": -7394.747274699145,
+    "y": -1278.5687466731306,
+    "heading": 0.0799,
+    "degree": 3,
+    "highway": "residential",
+    "name": "Samagi Mavatha",
+    "xM": -739.5,
+    "yM": -127.9
+   },
+   {
+    "id": "V16",
+    "x": 10039.429850736517,
+    "y": -10962.091172800643,
+    "heading": -1.1407,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 1003.9,
+    "yM": -1096.2
+   },
+   {
+    "id": "V17",
+    "x": -7193.766425523765,
+    "y": -17914.62621130294,
+    "heading": 0.7962,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -719.4,
+    "yM": -1791.5
+   },
+   {
+    "id": "V18",
+    "x": -6174.38802284586,
+    "y": -25183.2910252626,
+    "heading": 0.4354,
+    "degree": 2,
+    "highway": "unclassified",
+    "name": null,
+    "xM": -617.4,
+    "yM": -2518.3
+   },
+   {
+    "id": "V19",
+    "x": 14910.922780975383,
+    "y": -13010.41158195854,
+    "heading": 0.9381,
+    "degree": 3,
+    "highway": "tertiary",
+    "name": null,
+    "xM": 1491.1,
+    "yM": -1301
+   },
+   {
+    "id": "V20",
+    "x": 4568.530044890236,
+    "y": -2912.195659716538,
+    "heading": -3.1105,
+    "degree": 2,
+    "highway": "tertiary",
+    "name": "Kadawatha bypass Road",
+    "xM": 456.9,
+    "yM": -291.2
+   }
+  ],
+  "test": [
+   {
+    "id": "T1",
+    "x": 21815.206070243516,
+    "y": 8218.45767575081,
+    "heading": -1.2197,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 2181.5,
+    "yM": 821.8
+   },
+   {
+    "id": "T2",
+    "x": -13833.53726129055,
+    "y": -20395.114402726595,
+    "heading": 1.1237,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Vihara Mawatha",
+    "xM": -1383.4,
+    "yM": -2039.5
+   },
+   {
+    "id": "T3",
+    "x": -2880.0257364408053,
+    "y": -2106.5495757993053,
+    "heading": 0.2863,
+    "degree": 3,
+    "highway": "residential",
+    "name": null,
+    "xM": -288,
+    "yM": -210.7
+   },
+   {
+    "id": "T4",
+    "x": 6018.266010804709,
+    "y": 3394.2789119147164,
+    "heading": -2.8451,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Jaya Mawatha",
+    "xM": 601.8,
+    "yM": 339.4
+   },
+   {
+    "id": "T5",
+    "x": -3054.157577170287,
+    "y": -19226.0811208931,
+    "heading": 0.1223,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -305.4,
+    "yM": -1922.6
+   },
+   {
+    "id": "T6",
+    "x": 20073.777173145794,
+    "y": -13670.555449311178,
+    "heading": -3.1004,
+    "degree": 2,
+    "highway": "tertiary",
+    "name": "Gonahena Road",
+    "xM": 2007.4,
+    "yM": -1367.1
+   },
+   {
+    "id": "T7",
+    "x": -14950.257130790575,
+    "y": 2858.5511283209376,
+    "heading": -2.5541,
+    "degree": 3,
+    "highway": "residential",
+    "name": null,
+    "xM": -1495,
+    "yM": 285.9
+   },
+   {
+    "id": "T8",
+    "x": 2686.889659267882,
+    "y": 5933.366723721745,
+    "heading": -1.8627,
+    "degree": 2,
+    "highway": "primary",
+    "name": "Kadawatha - Mawaramandiya Road",
+    "xM": 268.7,
+    "yM": 593.3
+   },
+   {
+    "id": "T9",
+    "x": -4828.954377772355,
+    "y": -23511.333105932034,
+    "heading": 2.0373,
+    "degree": 2,
+    "highway": "unclassified",
+    "name": null,
+    "xM": -482.9,
+    "yM": -2351.1
+   },
+   {
+    "id": "T10",
+    "x": 3698.865248935134,
+    "y": 9721.906223679714,
+    "heading": -1.5084,
+    "degree": 2,
+    "highway": "primary",
+    "name": "Kadawatha - Mawaramandiya Road",
+    "xM": 369.9,
+    "yM": 972.2
+   },
+   {
+    "id": "T11",
+    "x": 13084.527268684737,
+    "y": -17321.818727116075,
+    "heading": 1.8153,
+    "degree": 3,
+    "highway": "tertiary",
+    "name": null,
+    "xM": 1308.5,
+    "yM": -1732.2
+   },
+   {
+    "id": "T12",
+    "x": -6731.808794734364,
+    "y": -13812.75740489039,
+    "heading": -0.6763,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -673.2,
+    "yM": -1381.3
+   },
+   {
+    "id": "T13",
+    "x": -248.6019299848304,
+    "y": 13188.545342179414,
+    "heading": -1.6888,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -24.9,
+    "yM": 1318.9
+   },
+   {
+    "id": "T14",
+    "x": -17117.18204227783,
+    "y": 13266.055730244294,
+    "heading": 1.5138,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -1711.7,
+    "yM": 1326.6
+   },
+   {
+    "id": "T15",
+    "x": 16231.496233050406,
+    "y": 12789.162102683833,
+    "heading": 1.5214,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 1623.1,
+    "yM": 1278.9
+   },
+   {
+    "id": "T16",
+    "x": 12346.566250748403,
+    "y": 5422.631037682663,
+    "heading": 2.7228,
+    "degree": 2,
+    "highway": "tertiary",
+    "name": "Iroshan Chamatkara Mawatha",
+    "xM": 1234.7,
+    "yM": 542.3
+   },
+   {
+    "id": "T17",
+    "x": -13430.470665475983,
+    "y": -1643.7957033525902,
+    "heading": -1.1777,
+    "degree": 3,
+    "highway": "tertiary",
+    "name": "Kirimetiyagara - Saint Anthony's Road",
+    "xM": -1343,
+    "yM": -164.4
+   },
+   {
+    "id": "T18",
+    "x": -21254.249626451987,
+    "y": 10423.484562437823,
+    "heading": 0.3691,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Warahanthuduwa Road",
+    "xM": -2125.4,
+    "yM": 1042.3
+   },
+   {
+    "id": "T19",
+    "x": -9397.705402142792,
+    "y": 18059.182661995612,
+    "heading": -2.7188,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Malwaththa Mawatha",
+    "xM": -939.8,
+    "yM": 1805.9
+   },
+   {
+    "id": "T20",
+    "x": -2231.671903032831,
+    "y": 13916.32430539752,
+    "heading": 0.0806,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -223.2,
+    "yM": 1391.6
+   },
+   {
+    "id": "T21",
+    "x": -11773.566424563684,
+    "y": 3103.8028431695725,
+    "heading": -1.3112,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -1177.4,
+    "yM": 310.4
+   },
+   {
+    "id": "T22",
+    "x": 10807.112610534068,
+    "y": -3660.786410236939,
+    "heading": -1.6951,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Bandara watta road",
+    "xM": 1080.7,
+    "yM": -366.1
+   },
+   {
+    "id": "T23",
+    "x": -4177.617321208959,
+    "y": -15174.514512657244,
+    "heading": -0.8339,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -417.8,
+    "yM": -1517.5
+   },
+   {
+    "id": "T24",
+    "x": 17876.79905056132,
+    "y": 7903.105553239606,
+    "heading": -1.1571,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 1787.7,
+    "yM": 790.3
+   },
+   {
+    "id": "T25",
+    "x": 12773.277652341845,
+    "y": -174.81752362486083,
+    "heading": -0.9038,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 1277.3,
+    "yM": -17.5
+   },
+   {
+    "id": "T26",
+    "x": 5995.505122993743,
+    "y": 22182.437065416194,
+    "heading": 0.4062,
+    "degree": 2,
+    "highway": "tertiary",
+    "name": null,
+    "xM": 599.6,
+    "yM": 2218.2
+   },
+   {
+    "id": "T27",
+    "x": 27035.07317169715,
+    "y": -2769.11211561246,
+    "heading": -2.9374,
+    "degree": 2,
+    "highway": "tertiary",
+    "name": "Bandaranaike Mawatha",
+    "xM": 2703.5,
+    "yM": -276.9
+   },
+   {
+    "id": "T28",
+    "x": 9219.81691001438,
+    "y": 17137.13749796193,
+    "heading": 2.9053,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 922,
+    "yM": 1713.7
+   },
+   {
+    "id": "T29",
+    "x": 3344.635121133925,
+    "y": -13736.016997856552,
+    "heading": 1.5859,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 334.5,
+    "yM": -1373.6
+   },
+   {
+    "id": "T30",
+    "x": 16447.06172878259,
+    "y": -4016.7267657822417,
+    "heading": -2.6584,
+    "degree": 3,
+    "highway": "residential",
+    "name": null,
+    "xM": 1644.7,
+    "yM": -401.7
+   },
+   {
+    "id": "T31",
+    "x": -8227.950454254378,
+    "y": 3825.6250678684755,
+    "heading": -1.5313,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -822.8,
+    "yM": 382.6
+   },
+   {
+    "id": "T32",
+    "x": -16986.251692486865,
+    "y": -15842.290995241287,
+    "heading": 0.3814,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Gamsaba Mawatha",
+    "xM": -1698.6,
+    "yM": -1584.2
+   },
+   {
+    "id": "T33",
+    "x": 21979.283344042924,
+    "y": -8183.314952642156,
+    "heading": -0.8007,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 2197.9,
+    "yM": -818.3
+   },
+   {
+    "id": "T34",
+    "x": -7448.33480183514,
+    "y": 1212.553058892289,
+    "heading": 2.9479,
+    "degree": 2,
+    "highway": "residential",
+    "name": "Mahabodhi Road",
+    "xM": -744.8,
+    "yM": 121.3
+   },
+   {
+    "id": "T35",
+    "x": 2068.920506208833,
+    "y": -8149.36819693488,
+    "heading": -0.3483,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 206.9,
+    "yM": -814.9
+   },
+   {
+    "id": "T36",
+    "x": 25149.234175699763,
+    "y": -6044.5631348967945,
+    "heading": -1.0681,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 2514.9,
+    "yM": -604.5
+   },
+   {
+    "id": "T37",
+    "x": -1019.9308514098087,
+    "y": 10536.82061128438,
+    "heading": -0.9174,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -102,
+    "yM": 1053.7
+   },
+   {
+    "id": "T38",
+    "x": 5724.363284693846,
+    "y": -4814.082706976353,
+    "heading": -2.6341,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": 572.4,
+    "yM": -481.4
+   },
+   {
+    "id": "T39",
+    "x": -19505.749385563915,
+    "y": 14043.812675218222,
+    "heading": 0.3537,
+    "degree": 2,
+    "highway": "residential",
+    "name": null,
+    "xM": -1950.6,
+    "yM": 1404.4
+   },
+   {
+    "id": "T40",
+    "x": 20188.244550688338,
+    "y": 15476.81074833814,
+    "heading": -1.9555,
+    "degree": 2,
+    "highway": "primary",
+    "name": "Kadawatha-Mawaramandiya Road",
+    "xM": 2018.8,
+    "yM": 1547.7
+   }
+  ]
+ }
+}

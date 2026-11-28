@@ -1,145 +1,439 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NN-Auto-Car - Simulation Dashboard</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;800&display=swap" rel="stylesheet">
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <title>NN-Auto-Car — Sri Lanka driving lab</title>
+   <meta name="description" content="Browser driving simulator on real OpenStreetMap roads from Sri Lanka. Watch cars learn to drive with neuroevolution, imitation learning and deep reinforcement learning.">
+   <meta name="author" content="Deeghayu Suwahas Adhikari">
+   <meta name="color-scheme" content="light dark">
+   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d2024'/%3E%3Cpath d='M9 26c0-8 14-7 14-15V6' stroke='%23fcd6a4' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='7' r='3.5' fill='%232563eb'/%3E%3C/svg%3E">
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+   <link rel="stylesheet" href="style.css?v=12">
+   <script>
+      // First paint: saved theme (else the OS preference) and sidebar state, so nothing jumps once the app starts.
+      // The key must match Config.STORAGE_KEY in core/config.js.
+      try {
+         const saved = JSON.parse(localStorage.getItem("nnac.config.v7") || "null");
+         document.documentElement.dataset.theme = saved?.render?.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+         document.documentElement.dataset.sidebar = localStorage.getItem("nnac.ui.sidebar") === "collapsed" ? "collapsed" : "expanded";
+      } catch {
+         document.documentElement.dataset.theme = "light";
+      }
+   </script>
 </head>
-
 <body>
-    <canvas id="simCanvas"></canvas>
+   <noscript>
+      <p class="noscript">NN-Auto-Car runs entirely in your browser and needs JavaScript. Turn it on and reload the page.</p>
+   </noscript>
 
-    <div class="control-panel">
-        <button onclick="toggleWindow('nn-window')" id="nn-toggle" title="Neural Network Vision">🧠</button>
-        <button onclick="toggleWindow('map-window')" id="map-toggle" title="Mini Map">🗺️</button>
-        <button onclick="toggleTheme()" title="Toggle Light/Dark Theme">🌓</button>
-        <button onclick="manualReset()" title="Trigger Manual Generation Reset">🔄</button>
-        <button onclick="saveBrain()" title="Save Optimal Neural State">💾</button>
-        <button onclick="discardBrain()" title="Wipe Neural Storage & Full Reset">🗑️</button>
-    </div>
+   <div id="app">
+      <!-- Sidebar: docked panel on desktop (collapses to an icon rail), bottom sheet on phones -->
+      <aside class="sidebar" id="sidebar" aria-label="Controls" data-sheet="peek">
+         <button type="button" class="sheet-handle" id="sheet-handle" aria-controls="side-body" aria-expanded="false" aria-label="Expand controls">
+            <span class="sheet-grip" aria-hidden="true"></span>
+         </button>
 
-    <!-- HUD Sidebar (Right Side) -->
-    <div class="hud-sidebar">
-        
-        <!-- Fleet Status Card -->
-        <div class="ui-component info-card neon-border">
-            <div class="comp-header">
-                <span class="comp-title">Fleet Intelligence</span>
+         <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+               <rect width="32" height="32" rx="8" fill="#1d2024"/>
+               <path d="M9 26c0-8 14-7 14-15V6" stroke="#fcd6a4" stroke-width="4" fill="none" stroke-linecap="round"/>
+               <circle cx="23" cy="7" r="3.5" fill="#2563eb"/>
+            </svg>
+            <h1 class="brand-name">NN-Auto-Car</h1>
+         </div>
+
+         <div class="side-tools" role="group" aria-label="Tools">
+            <button type="button" class="icon-btn" id="help-open" aria-haspopup="dialog" aria-keyshortcuts="Shift+?" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><span data-icon="keyboard"></span></button>
+            <button type="button" class="icon-btn" id="theme-toggle" aria-keyshortcuts="T" aria-label="Switch to dark theme" title="Theme (T)"><span data-icon="moon"></span></button>
+            <button type="button" class="icon-btn" id="settings-open" aria-controls="settings-drawer" aria-expanded="false" aria-keyshortcuts="G" aria-label="Settings" title="Settings (G)"><span data-icon="gear"></span></button>
+         </div>
+
+         <button type="button" class="icon-btn side-toggle" id="sidebar-toggle" aria-controls="side-body" aria-expanded="true" aria-keyshortcuts="\" aria-label="Collapse sidebar" title="Collapse sidebar (\)"><span data-icon="collapse"></span></button>
+
+         <div class="side-nav" role="tablist" aria-label="Sections">
+            <button type="button" role="tab" class="nav-tab" id="tab-drive" aria-controls="sec-drive" aria-selected="true" aria-keyshortcuts="1" title="Drive (1)"><span data-icon="car"></span><span class="nav-label">Drive</span></button>
+            <button type="button" role="tab" class="nav-tab" id="tab-map" aria-controls="sec-map" aria-selected="false" tabindex="-1" aria-keyshortcuts="2" title="Map (2)"><span data-icon="map"></span><span class="nav-label">Map</span></button>
+            <button type="button" role="tab" class="nav-tab" id="tab-brain" aria-controls="sec-brain" aria-selected="false" tabindex="-1" aria-keyshortcuts="3" title="Brain (3)"><span data-icon="brain"></span><span class="nav-label">Brain</span></button>
+         </div>
+
+         <div class="side-body" id="side-body">
+            <!-- Drive -->
+            <section class="tabpanel" role="tabpanel" id="sec-drive" aria-labelledby="tab-drive" tabindex="-1">
+               <div class="block">
+                  <h2 class="block-title" id="h-mode">Who drives</h2>
+                  <div class="mode-groups" id="mode-groups"></div>
+                  <p class="mode-desc" id="mode-desc"></p>
+                  <div class="actions" id="action-row" role="group" aria-label="Run actions"></div>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-stats">Live numbers</h2>
+                  <dl class="stat-grid" id="kpis" aria-labelledby="h-stats"></dl>
+                  <p class="empty" id="stats-empty">Numbers appear once the run starts.</p>
+                  <p class="perf" id="perf"></p>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-insights" tabindex="-1">Insights</h2>
+                  <ul class="insights" id="insights" aria-labelledby="h-insights"></ul>
+                  <p class="empty" id="insights-empty">Nothing to flag right now. Suggestions appear here as the run develops.</p>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-chart">Learning curve</h2>
+                  <div class="seg seg-fill" id="chart-tabs" role="group" aria-label="Curve to show"></div>
+                  <figure class="chart" id="chart-fig">
+                     <figcaption class="chart-title" id="chart-title"></figcaption>
+                     <canvas id="chart-canvas" role="img" tabindex="0" aria-label="Learning curve"></canvas>
+                  </figure>
+                  <p class="empty" id="chart-empty">Curves appear after the first generation or episode finishes.</p>
+               </div>
+            </section>
+
+            <!-- Map -->
+            <section class="tabpanel" role="tabpanel" id="sec-map" aria-labelledby="tab-map" tabindex="-1" hidden>
+               <!-- Directions: From (A), stops (1, 2, …), To (B); rows are built by the control panel -->
+               <div class="block" id="directions">
+                  <div class="field-head">
+                     <h2 class="block-title" id="h-dir">Directions</h2>
+                     <span class="mode-chip" title="The simulator drives cars"><span data-icon="car"></span>Car</span>
+                  </div>
+                  <ol class="dir-rows" id="dir-rows" aria-labelledby="h-dir"></ol>
+                  <div class="dir-tools">
+                     <button type="button" class="btn btn-sm" id="dir-add"><span data-icon="plus"></span>Add stop</button>
+                     <button type="button" class="btn btn-sm" id="dir-swap" title="Swap From and To (the stops reverse too)"><span data-icon="swap"></span>Swap</button>
+                  </div>
+                  <div class="btn-row btn-row-main btn-gap">
+                     <button type="button" class="btn btn-primary" id="dir-go"><span data-icon="route"></span><span id="dir-go-label">Get directions</span></button>
+                     <button type="button" class="btn" id="dir-clear">Clear</button>
+                  </div>
+                  <p class="hint" id="dir-status" aria-live="polite"></p>
+                  <div class="dir-summary" id="dir-summary" hidden>
+                     <p class="dir-total" id="dir-total"></p>
+                     <p class="dir-stale" id="dir-stale" hidden>Not updated yet: Get directions shows your changes.</p>
+                     <ol class="dir-legs" id="dir-legs" aria-label="Legs"></ol>
+                  </div>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-place">Place</h2>
+                  <form class="search" id="search-form" role="search" aria-labelledby="h-place" novalidate>
+                     <label class="label" for="place-search" id="search-label">Search Sri Lanka</label>
+                     <div class="search-row">
+                        <div class="search-field">
+                           <span class="search-icon" data-icon="search"></span>
+                           <input type="search" id="place-search" class="input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Town, suburb or landmark" aria-describedby="search-status">
+                           <ul class="suggest" id="search-results" role="listbox" aria-label="Places found" hidden></ul>
+                        </div>
+                        <button type="submit" class="btn" id="search-go">Search</button>
+                     </div>
+                  </form>
+                  <p class="hint" id="search-status" aria-live="polite"></p>
+                  <p class="hint">Suggestions come from <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a>, the free OpenStreetMap equivalent of Google's place search.</p>
+                  <div class="place-card" id="place-card" hidden>
+                     <p class="place-card-name" id="place-card-name"></p>
+                     <p class="place-card-detail" id="place-card-detail"></p>
+                     <div class="btn-row btn-row-3">
+                        <button type="button" class="btn btn-sm btn-primary" id="place-go" title="Load the roads around this place as the map">Go there</button>
+                        <button type="button" class="btn btn-sm" id="place-dir" title="Directions from your start to this place"><span data-icon="route"></span>Directions to here</button>
+                        <button type="button" class="btn btn-sm" id="place-stop" title="Add this place to the directions as a stop"><span data-icon="plus"></span>Add as stop</button>
+                     </div>
+                  </div>
+                  <div class="fields" id="search-scope"></div>
+
+                  <p class="label label-gap" id="presets-label">Quick picks</p>
+                  <div class="chips" id="preset-chips" role="group" aria-labelledby="presets-label"></div>
+                  <div class="fields" id="map-radius"></div>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-area">Current area</h2>
+                  <div class="area" id="area">
+                     <div class="area-head">
+                        <p class="area-name" id="area-name">No map loaded yet</p>
+                        <span class="badge" id="area-source" hidden></span>
+                     </div>
+                     <p class="area-region" id="area-region"></p>
+                     <dl class="area-metrics">
+                        <div><dt>Roads</dt><dd id="area-km">–</dd></div>
+                        <div><dt>Buildings</dt><dd id="area-buildings">–</dd></div>
+                        <div><dt>One-ways</dt><dd id="area-oneways">–</dd></div>
+                        <div><dt>Segments</dt><dd id="area-segments">–</dd></div>
+                     </dl>
+                  </div>
+                  <p class="map-note" id="map-note" hidden></p>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-route">Road rules and training route</h2>
+                  <div class="btn-row">
+                     <button type="button" class="btn" id="pick-start" aria-pressed="false" aria-label="Set start on the map" title="Click the map to place the start"><span data-icon="flag"></span>Start</button>
+                     <button type="button" class="btn" id="random-goal" title="Pick a random destination"><span data-icon="shuffle"></span>Random destination</button>
+                  </div>
+                  <p class="hint">Or press and hold (or right-click) on the map.</p>
+                  <div class="fields" id="route-fields"></div>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-layers">Layers</h2>
+                  <div class="fields" id="basemap-field"></div>
+                  <p class="hint" id="basemap-note" hidden><span id="basemap-why"></span> <a href="https://carto.com/basemaps/apikey" target="_blank" rel="noopener" id="carto-key-link">Get a free key</a></p>
+                  <div class="chips" id="layer-chips" role="group" aria-labelledby="h-layers"></div>
+               </div>
+            </section>
+
+            <!-- Brain -->
+            <section class="tabpanel" role="tabpanel" id="sec-brain" aria-labelledby="tab-brain" tabindex="-1" hidden>
+               <div class="block">
+                  <h2 class="block-title" id="h-net">Live network</h2>
+                  <div class="net-view" id="net-view">
+                     <canvas id="network-canvas" role="img" aria-label="Neural network of the lead car: sensor inputs on the left, chosen driving action on the right."></canvas>
+                     <p class="net-legend" aria-hidden="true">
+                        <span class="legend-item"><span class="swatch swatch-pos"></span>Positive weight</span>
+                        <span class="legend-item"><span class="swatch swatch-neg"></span>Negative weight</span>
+                        <span class="legend-item"><span class="swatch swatch-act"></span>Chosen action</span>
+                     </p>
+                     <p class="net-meta" id="brain-trained"></p>
+                  </div>
+                  <div class="empty-state" id="net-empty" hidden>
+                     <p>This driver follows rules, not a neural network, so there is nothing to show here.</p>
+                     <button type="button" class="btn" id="net-go-drive">Pick a learning driver</button>
+                  </div>
+               </div>
+
+               <div class="block" id="net-arch">
+                  <div class="field-head">
+                     <h2 class="block-title" id="h-arch">Edit the network</h2>
+                     <p class="arch-summary" id="arch-summary" aria-live="polite"></p>
+                  </div>
+
+                  <p class="label label-gap">Inputs</p>
+                  <div class="fields fields-tight" id="arch-inputs"></div>
+
+                  <div class="field-head label-gap">
+                     <p class="label" id="arch-layers-label">Hidden layers</p>
+                     <button type="button" class="btn btn-sm" id="arch-add"><span data-icon="plus"></span>Add layer</button>
+                  </div>
+                  <ol class="layer-list" id="arch-layers" aria-labelledby="arch-layers-label"></ol>
+                  <div class="field field-row">
+                     <label class="label" for="arch-activation">Activation</label>
+                     <select class="input" id="arch-activation"></select>
+                  </div>
+
+                  <p class="hint" id="arch-outputs"></p>
+                  <p class="hint">Changes apply as you drag and restart the run, keeping what the network has learned; new neurons and inputs start silent.</p>
+               </div>
+
+               <div class="block" id="net-brain">
+                  <h2 class="block-title" id="h-brain">Saved brain</h2>
+                  <div class="btn-row btn-row-3">
+                     <button type="button" class="btn btn-sm" id="brain-save" title="Keep this brain in this browser"><span data-icon="save"></span>Save</button>
+                     <button type="button" class="btn btn-sm" id="brain-export" title="Download the brain as a JSON file"><span data-icon="download"></span>Export</button>
+                     <button type="button" class="btn btn-sm" id="brain-import" title="Load a brain JSON file"><span data-icon="upload"></span>Import</button>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-block btn-gap" id="brain-pretrained" title="Start again from the network trained on Kadawatha that ships with the app"><span data-icon="download"></span>Load the pretrained champion</button>
+                  <button type="button" class="btn btn-sm btn-block btn-gap btn-danger-quiet" id="brain-reset" aria-describedby="brain-reset-help"><span data-icon="reset"></span><span class="btn-label">Reset to Milestone 1 design</span></button>
+                  <p class="hint" id="brain-reset-help">Restores 5 LiDAR beams over 90° reaching 22 m and a 5&#8209;12&#8209;10&#8209;4 network of step units with fresh random weights, and forgets this driver's saved brain. Deep RL gets its own 64,64 ReLU layers.</p>
+                  <input type="file" id="brain-file" accept="application/json,.json" hidden>
+               </div>
+            </section>
+         </div>
+      </aside>
+
+      <!-- Map stage -->
+      <main class="stage" id="stage">
+         <canvas id="map-canvas" role="img" aria-busy="true" aria-label="Road map of the driving area. Drag to pan, scroll or pinch to zoom, click a car to follow it, press and hold to set a start, stop or destination."></canvas>
+
+         <div class="loading" id="loading">
+            <div class="loading-card">
+               <p class="loading-title">Preparing the map</p>
+               <p class="loading-text" id="loading-text" aria-live="polite">Starting the simulator…</p>
+               <div class="progress is-indeterminate" id="loading-progress" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar" id="loading-bar"></div>
+               </div>
             </div>
-            <div class="card-body">
-                <div class="metrics-grid">
-                    <div class="metric">
-                        <span class="label">Generation</span>
-                        <span id="map-gen-count" class="value">1</span>
-                    </div>
-                    <div class="metric">
-                        <span class="label">Swarm Alive</span>
-                        <span id="fleet-alive" class="value">100 / 100</span>
-                    </div>
-                    <div class="metric">
-                        <span class="label">Peak Fitness</span>
-                        <span id="map-best-fitness" class="value">0</span>
-                    </div>
-                    <div class="metric">
-                        <span class="label">Evolution</span>
-                        <span id="evolution-trend" class="value">+0.0%</span>
-                    </div>
-                </div>
+         </div>
+
+         <div class="topbar">
+            <button type="button" class="loc-chip" id="loc-chip" title="Change place">
+               <span class="state-dot" id="state" data-state="loading" aria-hidden="true"></span>
+               <span class="loc-text">
+                  <span class="loc-name" id="place-name">Loading map…</span>
+                  <span class="loc-region" id="place-region">OpenStreetMap, Sri Lanka</span>
+               </span>
+               <span class="loc-state" id="state-text">Loading</span>
+               <span class="badge" id="place-source" hidden></span>
+            </button>
+
+            <!-- Lead-car instrument: speed and limit sign, trip, road shield and lane, run status. Labels are for screen readers; the values explain themselves. -->
+            <section class="hud" id="hud" aria-label="Lead car" hidden>
+               <dl class="hud-cells">
+                  <div class="hud-cell hud-speed" id="hud-speed-cell">
+                     <dt class="sr-only">Speed</dt>
+                     <dd><span class="hud-num" id="hud-speed">–</span><span class="hud-unit">km/h</span><span class="limit-sign" id="hud-limit" role="img" hidden></span></dd>
+                  </div>
+                  <div class="hud-cell hud-trip">
+                     <dt class="sr-only">Progress</dt>
+                     <dd><span class="hud-val" id="hud-progress">–</span><span class="hud-sub" title="Farthest any car has driven since this driver started">best <span id="hud-best">–</span></span></dd>
+                  </div>
+                  <div class="hud-cell hud-road" id="hud-road-cell">
+                     <dt class="sr-only">Road</dt>
+                     <dd><span class="hud-val road-line" aria-hidden="true"><span class="shield" id="hud-road" hidden></span><span class="road-name" id="hud-road-name">–</span><span class="road-type" id="hud-road-kind" hidden></span></span><span class="sr-only" id="hud-road-full"></span><span class="hud-sub hud-lane" id="hud-lane" hidden></span></dd>
+                  </div>
+                  <div class="hud-cell hud-run">
+                     <dt class="sr-only">Status</dt>
+                     <dd><span class="hud-val hud-status" id="hud-status" data-tone="ok">Driving</span><span class="hud-sub" id="hud-extra-cell" hidden><span id="hud-extra-label"></span> <span class="hud-sub-num" id="hud-extra">–</span><span id="hud-cars"></span></span></dd>
+                  </div>
+               </dl>
+            </section>
+
+            <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+         </div>
+
+         <div class="pick-hint" id="pick-hint" hidden>
+            <span class="pick-dot" id="pick-dot" aria-hidden="true"></span>
+            <p id="pick-text">Click the map to place the destination</p>
+            <button type="button" class="btn btn-sm btn-on-ink" id="pick-cancel" aria-keyshortcuts="Escape">Cancel <kbd aria-hidden="true">Esc</kbd></button>
+         </div>
+
+         <!-- Map squares: a small loading note, and a chip for views too far away to grow the map into. -->
+         <div class="map-status">
+            <p class="chunk-note" id="chunk-note" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="chunk-text">Loading roads…</span></p>
+            <div class="far-chip" id="far-chip" hidden>
+               <p>Roads here aren't loaded</p>
+               <button type="button" class="btn btn-sm btn-on-ink" id="far-load" title="Load the roads around the middle of the view as a new map">Load this area</button>
             </div>
-        </div>
+         </div>
 
-        <!-- Simulation Settings Card -->
-        <div class="ui-component info-card yellow-border">
-            <div class="comp-header">
-                <span class="comp-title">Simulator Settings</span>
+         <div class="bottombar">
+            <div class="playback" role="toolbar" aria-label="Playback">
+               <button type="button" class="pb-btn pb-play" id="pb-play" aria-keyshortcuts="Space" aria-label="Pause" title="Pause (Space)"><span data-icon="pause"></span></button>
+               <button type="button" class="pb-btn" id="pb-step" aria-keyshortcuts="." aria-label="Step one frame" title="Step one frame (.)"><span data-icon="step"></span></button>
+               <div class="seg seg-speed" id="pb-speeds" role="group" aria-label="Simulation speed" title="Speed ([ and ])"></div>
+               <button type="button" class="pb-btn pb-follow" id="pb-follow" aria-pressed="true" aria-keyshortcuts="F" title="Follow the lead car (F)"><span data-icon="locate"></span><span class="pb-label">Follow</span></button>
+               <span class="pb-sep" aria-hidden="true"></span>
+               <button type="button" class="pb-btn pb-zoom" id="pb-zoom-out" aria-label="Zoom out" title="Zoom out"><span data-icon="minus"></span></button>
+               <button type="button" class="pb-btn pb-zoom" id="pb-zoom-in" aria-label="Zoom in" title="Zoom in"><span data-icon="plus"></span></button>
             </div>
-            <div class="card-body">
-                <div class="metric">
-                    <span class="label">Swarm Max Speed</span>
-                    <input type="range" id="speed-slider" min="1" max="10" step="1" value="6" oninput="changeSpeed(this.value)">
-                    <span id="speed-val" class="value">60.0 km/h</span>
-                </div>
+
+            <aside class="minimap" aria-label="Overview map">
+               <canvas id="minimap-canvas" role="img" aria-label="Overview of the whole area. Click or drag to move the view."></canvas>
+               <p class="attribution" id="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></p>
+            </aside>
+         </div>
+
+         <div class="hold-ring" id="hold-ring" aria-hidden="true" hidden>
+            <svg viewBox="0 0 40 40"><circle class="hold-track" cx="20" cy="20" r="16"/><circle class="hold-sweep" cx="20" cy="20" r="16" pathLength="100"/></svg>
+         </div>
+
+         <div class="ctx-menu" id="ctx-menu" role="menu" aria-labelledby="ctx-title" tabindex="-1" hidden>
+            <p class="ctx-title" id="ctx-title" aria-hidden="true">What should happen here?</p>
+            <button type="button" role="menuitem" class="ctx-item" data-act="start" tabindex="-1"><span data-icon="flag"></span>Set start here</button>
+            <button type="button" role="menuitem" class="ctx-item" data-act="goal" tabindex="-1"><span data-icon="pin"></span>Set destination here</button>
+            <button type="button" role="menuitem" class="ctx-item" data-act="stop" tabindex="-1"><span data-icon="plus"></span>Add stop here</button>
+            <button type="button" role="menuitem" class="ctx-item" data-act="follow" tabindex="-1"><span data-icon="car"></span>Follow nearest car</button>
+            <button type="button" role="menuitem" class="ctx-item" data-act="centre" tabindex="-1"><span data-icon="crosshair"></span>Centre the map here</button>
+            <hr class="ctx-sep">
+            <button type="button" role="menuitem" class="ctx-item" data-act="cancel" tabindex="-1"><span data-icon="close"></span>Cancel</button>
+         </div>
+      </main>
+
+      <!-- Settings: slide-over drawer (not modal, so changes show on the map while it is open) -->
+      <section class="drawer" id="settings-drawer" role="dialog" aria-labelledby="h-settings" hidden>
+         <header class="drawer-head">
+            <h2 class="drawer-title" id="h-settings" tabindex="-1">Settings</h2>
+            <button type="button" class="icon-btn" id="settings-close" aria-label="Close settings" title="Close (Esc)"><span data-icon="close"></span></button>
+         </header>
+         <div class="drawer-tools">
+            <label class="label" for="settings-filter">Find a setting</label>
+            <div class="search-field">
+               <span class="search-icon" data-icon="search"></span>
+               <input type="search" id="settings-filter" class="input" autocomplete="off" spellcheck="false" placeholder="Speed, LiDAR, learning rate…" aria-describedby="settings-filter-status">
             </div>
-        </div>
-
-        <!-- Mini Map Window -->
-        <div id="map-window" class="ui-component floating-window visible">
-            <div class="comp-header">
-                <span class="comp-title">Radar View</span>
-                <button class="close-btn" onclick="toggleWindow('map-window')">✕</button>
+            <div class="field-inline switch-row">
+               <label class="label" for="settings-mode-only">Only settings for the current driver</label>
+               <input type="checkbox" role="switch" class="switch" id="settings-mode-only" checked>
             </div>
-            <div class="window-content">
-                <canvas id="radarCanvas" class="window-canvas"></canvas>
+            <p class="hint" id="settings-filter-status" aria-live="polite"></p>
+         </div>
+         <div class="drawer-body" id="settings-groups"></div>
+         <footer class="drawer-foot">
+            <button type="button" class="btn btn-danger-quiet btn-block" id="settings-reset"><span data-icon="reset"></span><span class="btn-label">Reset all settings to defaults</span></button>
+         </footer>
+      </section>
+
+      <!-- Keyboard shortcuts -->
+      <dialog class="help" id="help-dialog" aria-labelledby="h-help">
+         <header class="drawer-head">
+            <h2 class="drawer-title" id="h-help">Keyboard and mouse</h2>
+            <button type="button" class="icon-btn" id="help-close" aria-label="Close" title="Close (Esc)"><span data-icon="close"></span></button>
+         </header>
+         <div class="help-body">
+            <dl class="keys">
+               <div><dt><kbd>Space</kbd></dt><dd>Pause or resume</dd></div>
+               <div><dt><kbd>.</kbd></dt><dd>Step one frame</dd></div>
+               <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Slower or faster</dd></div>
+               <div><dt><kbd>F</kbd></dt><dd>Follow the lead car</dd></div>
+               <div><dt><kbd>T</kbd></dt><dd>Light or dark theme</dd></div>
+               <div><dt><kbd>\</kbd></dt><dd>Collapse or expand the sidebar</dd></div>
+               <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Drive, Map or Brain section</dd></div>
+               <div><dt><kbd>G</kbd></dt><dd>Open or close settings</dd></div>
+               <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
+               <div><dt><kbd>Esc</kbd></dt><dd>Close a menu or drawer, cancel placing a point</dd></div>
+               <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Drive, when “Drive yourself” is chosen</dd></div>
+            </dl>
+            <h3 class="help-sub">Mouse and touch</h3>
+            <dl class="keys">
+               <div><dt>Drag</dt><dd>Pan the map (stops following)</dd></div>
+               <div><dt>Scroll or pinch</dt><dd>Zoom</dd></div>
+               <div><dt>Click a car</dt><dd>Follow that car</dd></div>
+               <div><dt>Press and hold, or right-click</dt><dd>Set the start or destination there, add a stop, follow the nearest car, or centre the map</dd></div>
+            </dl>
+            <div class="field-inline switch-row">
+               <label class="label" for="shortcuts-toggle">Single-key shortcuts</label>
+               <input type="checkbox" role="switch" class="switch" id="shortcuts-toggle" checked aria-describedby="shortcuts-help">
             </div>
-        </div>
+            <p class="hint" id="shortcuts-help">Turn off if you use speech input or a screen reader's single-key commands.</p>
+            <h3 class="help-sub">About</h3>
+            <p class="hint">NN-Auto-Car by <strong>Deeghayu Suwahas Adhikari</strong> (258722D), MSc Data Science &amp; Artificial Intelligence, University of Moratuwa. The neural networks, training algorithms, physics and rendering are written from scratch in plain JavaScript, with no libraries. Map data © OpenStreetMap contributors.</p>
+         </div>
+      </dialog>
+   </div>
 
-        <!-- Neural Analytics Card -->
-        <div class="ui-component info-card magenta-border">
-            <div class="comp-header">
-                <span class="comp-title">Neural Analytics</span>
-            </div>
-            <div class="card-body">
-                <div class="metrics-grid">
-                    <div class="metric">
-                        <span class="label">Architecture</span>
-                        <span id="nn-arch" class="value">5-8-4</span>
-                    </div>
-                    <div class="metric">
-                        <span class="label">Velocity</span>
-                        <span id="map-speed" class="value">0.0 km/h</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Neural Net Window -->
-        <div id="nn-window" class="ui-component floating-window visible">
-            <div class="comp-header">
-                <span class="comp-title">Logic Architecture</span>
-                <button class="close-btn" onclick="toggleWindow('nn-window')">✕</button>
-            </div>
-            <div class="window-content">
-                <canvas id="brainCanvas" class="window-canvas"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <div class="auto-gen-indicator">
-        <div class="pulse-dot"></div>
-        <span>AUTO-EVOLUTION ACTIVE</span>
-    </div>
-
-    <!-- System Utilities -->
-    <script src="utils/mathOps.js?v=2.1"></script>
-    <script src="utils/geometry.js?v=2.1"></script>
-    <script src="utils/nodeGraph.js?v=2.1"></script>
-
-    <!-- Simulation Environment -->
-    <script src="utils/pathfinder.js?v=2.1"></script>
-    <script src="simulation/simulationWorld.js?v=2.1"></script>
-    <script src="simulation/roadMarkings.js?v=2.1"></script>
-    <script src="simulation/worldEntities.js?v=2.1"></script>
-    <script src="simulation/simulationData.js?v=2.1"></script>
-
-    <!-- Synthetic UI Components -->
-    <script src="ui/cameraTracker.js?v=2.1"></script>
-    <script src="ui/radarDisplay.js?v=2.1"></script>
-    <script src="ui/neuroVisualizer.js?v=2.1"></script>
-
-    <!-- Neural Architecture & Physics -->
-    <script src="simulation/brainModel.js?v=2.1"></script>
-    <script src="simulation/lidarArray.js?v=2.1"></script>
-    <script src="simulation/steeringModule.js?v=2.1"></script>
-    <script src="simulation/autonomousVehicle.js?v=2.1"></script>
-
-    <!-- Core Runtime -->
-    <script src="core/appEngine.js?v=2.1"></script>
-    <script src="main.js?v=2.1"></script>
+   <script src="utils/mathOps.js?v=5"></script>
+   <script src="utils/geometry.js?v=5"></script>
+   <script src="utils/spatialGrid.js?v=5"></script>
+   <script src="utils/nodeGraph.js?v=5"></script>
+   <script src="utils/pathfinder.js?v=6"></script>
+   <script src="utils/osmImporter.js?v=6"></script>
+   <script src="utils/geocoder.js?v=2"></script>
+   <script src="maps/presets.js?v=5"></script>
+   <script src="core/config.js?v=9"></script>
+   <script src="ui/theme.js?v=5"></script>
+   <script src="simulation/simulationWorld.js?v=5"></script>
+   <script src="simulation/brainModel.js?v=5"></script>
+   <script src="simulation/lidarArray.js?v=5"></script>
+   <script src="simulation/steeringModule.js?v=5"></script>
+   <script src="simulation/autonomousVehicle.js?v=5"></script>
+   <script src="simulation/drivingTask.js?v=6"></script>
+   <script src="simulation/autopilot.js?v=5"></script>
+   <script src="simulation/baselines.js?v=5"></script>
+   <script src="simulation/pretrained.js?v=6"></script>
+   <script src="simulation/learning/common.js?v=6"></script>
+   <script src="simulation/learning/evolution.js?v=5"></script>
+   <script src="simulation/learning/imitation.js?v=5"></script>
+   <script src="simulation/learning/dqn.js?v=5"></script>
+   <script src="simulation/learning/modes.js?v=5"></script>
+   <script src="ui/cameraTracker.js?v=7"></script>
+   <script src="ui/baseMap.js?v=3"></script>
+   <script src="ui/radarDisplay.js?v=6"></script>
+   <script src="ui/neuroVisualizer.js?v=5"></script>
+   <script src="ui/charts.js?v=6"></script>
+   <script src="ui/controlPanel.js?v=13"></script>
+   <script src="core/appEngine.js?v=10"></script>
+   <script src="main.js?v=5"></script>
 </body>
-
 </html>

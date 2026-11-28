@@ -66,11 +66,13 @@ class LineSegment {
    projectPoint(point) {
       const a = subPoints(point, this.p1);
       const b = subPoints(this.p2, this.p1);
-      const normB = normalizeVector(b);
+      const len = calcMagnitude(b);
+      if (len === 0) return { point: new GeoPoint(this.p1.x, this.p1.y), offset: 0 };
+      const normB = scalePoint(b, 1 / len);
       const scaler = dotProduct(a, normB);
       const proj = {
          point: addPoints(this.p1, scalePoint(normB, scaler)),
-         offset: scaler / calcMagnitude(b),
+         offset: scaler / len,
       };
       return proj;
    }
@@ -108,18 +110,46 @@ class GeoPolygon {
       );
    }
 
+   /** Axis-aligned bounds of the vertices (break() only adds points on edges, so it stays valid). */
+   get bbox() {
+      if (!this._bbox) {
+         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+         for (const p of this.points) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+         }
+         this._bbox = { minX, minY, maxX, maxY };
+      }
+      return this._bbox;
+   }
+
+   static #indexByBbox(polys) {
+      const grid = new SpatialGrid(256);
+      polys.forEach((p, i) => {
+         const b = p.bbox;
+         grid.insert(i, b.minX, b.minY, b.maxX, b.maxY);
+      });
+      return grid;
+   }
+
+   // Same output as the all-pairs algorithm: polygons whose bboxes do not
+   // touch cannot intersect or contain each other, so only overlapping pairs
+   // are visited (in the original i<j order).
    static union(polys) {
       GeoPolygon.multiBreak(polys);
+      const grid = GeoPolygon.#indexByBbox(polys);
       const keptSegments = [];
       for (let i = 0; i < polys.length; i++) {
          for (const seg of polys[i].segments) {
+            const mx = (seg.p1.x + seg.p2.x) / 2;
+            const my = (seg.p1.y + seg.p2.y) / 2;
             let keep = true;
-            for (let j = 0; j < polys.length; j++) {
-               if (i != j) {
-                  if (polys[j].containsSegment(seg)) {
-                     keep = false;
-                     break;
-                  }
+            for (const j of grid.query(mx, my, mx, my)) {
+               if (j !== i && polys[j].containsSegment(seg)) {
+                  keep = false;
+                  break;
                }
             }
             if (keep) {
@@ -131,8 +161,13 @@ class GeoPolygon {
    }
 
    static multiBreak(polys) {
+      const grid = GeoPolygon.#indexByBbox(polys);
       for (let i = 0; i < polys.length - 1; i++) {
-         for (let j = i + 1; j < polys.length; j++) {
+         const b = polys[i].bbox;
+         const others = grid.query(b.minX, b.minY, b.maxX, b.maxY)
+            .filter((j) => j > i)
+            .sort((a, c) => a - c);
+         for (const j of others) {
             GeoPolygon.break(polys[i], polys[j]);
          }
       }
@@ -142,33 +177,61 @@ class GeoPolygon {
       const segs1 = poly1.segments;
       const segs2 = poly2.segments;
       for (let i = 0; i < segs1.length; i++) {
-         for (let j = 0; j < segs2.length; j++) {
-            const int = calculateIntersection(
-               segs1[i].p1,
-               segs1[i].p2,
-               segs2[j].p1,
-               segs2[j].p2
-            );
+         let p1 = segs1[i].p1, p2 = segs1[i].p2;
+         let minX1 = p1.x < p2.x ? p1.x : p2.x, maxX1 = p1.x > p2.x ? p1.x : p2.x;
+         let minY1 = p1.y < p2.y ? p1.y : p2.y, maxY1 = p1.y > p2.y ? p1.y : p2.y;
+         let d1x = p2.x - p1.x, d1y = p2.y - p1.y;
 
-            if (int && int.offset != 1 && int.offset != 0) {
-               const point = new GeoPoint(int.x, int.y);
-               let aux = segs1[i].p2;
-               segs1[i].p2 = point;
-               segs1.splice(i + 1, 0, new LineSegment(point, aux));
-               aux = segs2[j].p2;
-               segs2[j].p2 = point;
-               segs2.splice(j + 1, 0, new LineSegment(point, aux));
-            }
+         for (let j = 0; j < segs2.length; j++) {
+            const q1 = segs2[j].p1, q2 = segs2[j].p2;
+            const minX2 = q1.x < q2.x ? q1.x : q2.x, maxX2 = q1.x > q2.x ? q1.x : q2.x;
+            if (maxX1 < minX2 || minX1 > maxX2) continue;
+            const minY2 = q1.y < q2.y ? q1.y : q2.y, maxY2 = q1.y > q2.y ? q1.y : q2.y;
+            if (maxY1 < minY2 || minY1 > maxY2) continue;
+
+            const d2x = q2.x - q1.x, d2y = q2.y - q1.y;
+            const bottom = d2y * d1x - d2x * d1y;
+            if (bottom > -0.001 && bottom < 0.001) continue;
+
+            const tTop = d2x * (p1.y - q1.y) - d2y * (p1.x - q1.x);
+            const t = tTop / bottom;
+            if (t <= 0.0001 || t >= 0.9999) continue;
+
+            // Same parameterisation as calculateIntersection(): u is the
+            // position along q1→q2.
+            const uTop = (q1.x - p1.x) * d1y - (q1.y - p1.y) * d1x;
+            const u = uTop / bottom;
+            if (u <= 0.0001 || u >= 0.9999) continue;
+
+            const point = new GeoPoint(p1.x + d1x * t, p1.y + d1y * t);
+            let aux = segs1[i].p2;
+            segs1[i].p2 = point;
+            segs1.splice(i + 1, 0, new LineSegment(point, aux));
+            aux = segs2[j].p2;
+            segs2[j].p2 = point;
+            segs2.splice(j + 1, 0, new LineSegment(point, aux));
+
+            p2 = point;
+            minX1 = p1.x < p2.x ? p1.x : p2.x;
+            maxX1 = p1.x > p2.x ? p1.x : p2.x;
+            minY1 = p1.y < p2.y ? p1.y : p2.y;
+            maxY1 = p1.y > p2.y ? p1.y : p2.y;
+            d1x = p2.x - p1.x;
+            d1y = p2.y - p1.y;
          }
       }
    }
 
    distanceToGeoPoint(point) {
-      return Math.min(...this.segments.map((s) => s.distanceToGeoPoint(point)));
+      let min = Infinity;
+      for (const s of this.segments) min = Math.min(min, s.distanceToGeoPoint(point));
+      return min;
    }
 
    distanceToPoly(poly) {
-      return Math.min(...this.points.map((p) => poly.distanceToGeoPoint(p)));
+      let min = Infinity;
+      for (const p of this.points) min = Math.min(min, poly.distanceToGeoPoint(p));
+      return min;
    }
 
    intersectsPoly(poly) {
@@ -187,22 +250,21 @@ class GeoPolygon {
       return this.containsPoint(midpoint);
    }
 
+   // Fast ray casting algorithm (Jordan curve theorem)
    containsPoint(point) {
-      const outerPoint = new GeoPoint(-1000, -1000);
-      let intersectionCount = 0;
-      for (const seg of this.segments) {
-         const int = calculateIntersection(outerPoint, point, seg.p1, seg.p2);
-         if(int){
-            intersectionCount++;
+      const b = this.bbox;
+      if (point.x < b.minX || point.x > b.maxX || point.y < b.minY || point.y > b.maxY) return false;
+      const px = point.x, py = point.y;
+      const pts = this.points;
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+         const xi = pts[i].x, yi = pts[i].y;
+         const xj = pts[j].x, yj = pts[j].y;
+         if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi) + xi)) {
+            inside = !inside;
          }
       }
-      return intersectionCount % 2 == 1;
-   }
-
-   drawSegments(ctx) {
-      for (const seg of this.segments) {
-         seg.draw(ctx, { color: generateRandomColorTheme(), width: 5 });
-      }
+      return inside;
    }
 
    draw(ctx, { stroke, lineWidth = 2, fill, join = "miter" } = {}) {

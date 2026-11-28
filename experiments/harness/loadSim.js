@@ -8,14 +8,17 @@
  *
  * IMPORTANT (transparency): the physics engine, LiDAR ray-caster, MLP,
  * mutation operator and Dijkstra route scorer used by every experiment are the
- * *unmodified* project sources listed in SOURCES below.  Only rendering and the
+ * *unmodified* v2.1 project sources listed in SOURCES below (frozen copy in
+ * experiments/legacy_v2.1/).  Only rendering and the
  * requestAnimationFrame driver are replaced.
  */
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const ROOT = path.resolve(__dirname, "..", "..");
+// v2.1 sources evaluated in the report, frozen in experiments/legacy_v2.1/
+// when the live application moved to v3 (OSM Sri Lanka + deep learning).
+const ROOT = path.resolve(__dirname, "..", "legacy_v2.1");
 
 // Load order mirrors index.html (minus UI/rendering-only modules).
 const SOURCES = [
