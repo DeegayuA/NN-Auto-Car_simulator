@@ -3,6 +3,10 @@
  *
  * RouteField holds road-network distances to a goal (guidance, destination task)
  * or from a source (Milestone 1 progress along the network from the start node).
+ * A field can rank routes by distance (shortest) or by travel time at the speed
+ * limits (fastest); either way it measures distances along the route it chose.
+ * planExpressway decides whether a trip should load the roads of an expressway
+ * detour before the fastest route over the loaded roads is known.
  */
 
 class MinHeap {
@@ -63,19 +67,33 @@ class MinHeap {
 /** Last nearestSegment answer per car: a car asks again from the same spot for its route input and the turn ahead. */
 const NEAREST_MEMO = new WeakMap();
 
+/**
+ * Seconds to drive a road segment at its speed limit: OSM maxspeed as the map
+ * import set it, else its class's default (50 km/h for an unknown class).
+ * @param ppm {number} pixels per metre
+ */
+function segSeconds(seg, ppm = 1) {
+   const kmh = seg.speedLimitKmh || (typeof ROAD_CLASSES !== "undefined" && ROAD_CLASSES[seg.highway]?.speedKmh) || 50;
+   return seg.length() / ppm / (kmh / 3.6);
+}
+
 class RouteField {
    /**
     * @param graph {NodeGraph}
-    * @param opts {{ respectOneWay?: boolean }}
+    * @param opts {{ respectOneWay?: boolean, ppm?: number }} ppm (pixels per metre) puts travel times in seconds
     */
-   constructor(graph, { respectOneWay = false } = {}) {
+   constructor(graph, { respectOneWay = false, ppm = 1 } = {}) {
       this.graph = graph;
       this.respectOneWay = respectOneWay;
+      this.ppm = ppm;
       this.goal = null;
       this.goalIndex = -1;
-      this.dist = new Float64Array(graph.points.length);
+      this.by = "distance"; // what setGoal ranked routes by
+      this.dist = new Float64Array(graph.points.length); // px along the chosen route
+      this.time = new Float64Array(graph.points.length); // s along the same route, at the speed limits
       this.prev = new Int32Array(graph.points.length);
       this.dist.fill(Infinity);
+      this.time.fill(Infinity);
       this.prev.fill(-1);
 
       // Index points for O(1) index lookups
@@ -112,11 +130,12 @@ class RouteField {
          const v = this.pointIndex.get(seg.p2);
          if (u === undefined || v === undefined) return;
          const len = calcDist(seg.p1, seg.p2);
-         this.forwardAdj.get(u).push({ target: v, weight: len });
-         this.reverseAdj.get(v).push({ target: u, weight: len });
+         const time = segSeconds(seg, ppm);
+         this.forwardAdj.get(u).push({ target: v, weight: len, time });
+         this.reverseAdj.get(v).push({ target: u, weight: len, time });
          if (!(this.respectOneWay && seg.oneWay)) {
-            this.forwardAdj.get(v).push({ target: u, weight: len });
-            this.reverseAdj.get(u).push({ target: v, weight: len });
+            this.forwardAdj.get(v).push({ target: u, weight: len, time });
+            this.reverseAdj.get(u).push({ target: v, weight: len, time });
          }
       });
       this.forward = false;
@@ -128,20 +147,29 @@ class RouteField {
     * Default: dist[i] = road distance from node i TO the point (next[] steps
     * toward it). forward: true gives distances FROM the point instead (the
     * Milestone 1 progress field measured from the start node).
+    * by: 'time' picks the fastest route at the speed limits instead of the
+    * shortest; dist still holds px along it, so progress keeps its metres.
+    * time[i] holds the seconds along the chosen route either way (ETAs).
     * @param point {{x, y}}
-    * @param opts {{ forward?: boolean }}
+    * @param opts {{ forward?: boolean, by?: 'distance'|'time' }}
     * @returns {number} node index
     */
-   setGoal(point, { forward = false } = {}) {
+   setGoal(point, { forward = false, by = "distance" } = {}) {
       this.goal = point;
       this.forward = forward;
+      this.by = by;
       const gIdx = this.nearestNode(point, false);
       this.goalIndex = gIdx;
       if (gIdx < 0) return -1;
 
-      this.dist.fill(Infinity);
+      const dist = this.dist, time = this.time;
+      dist.fill(Infinity);
+      time.fill(Infinity);
       this.prev.fill(-1);
-      this.dist[gIdx] = 0;
+      dist[gIdx] = 0;
+      time[gIdx] = 0;
+      const fastest = by === "time";
+      const rank = fastest ? time : dist; // what the search minimises
 
       const adj = forward ? this.forwardAdj : this.reverseAdj;
       const heap = new MinHeap();
@@ -149,22 +177,37 @@ class RouteField {
 
       while (heap.size > 0) {
          const { item: v, priority: d } = heap.pop();
-         if (d > this.dist[v]) continue;
+         if (d > rank[v]) continue;
 
          const edges = adj.get(v);
          for (let i = 0; i < edges.length; i++) {
             const edge = edges[i];
             const u = edge.target;
-            const newDist = d + edge.weight;
-            if (newDist < this.dist[u]) {
-               this.dist[u] = newDist;
-               this.prev[u] = v; // u's neighbour on the shortest path to/from the point
-               heap.push(u, newDist);
+            // dist[v] === d on the shortest search, so the Milestone 1 field is unchanged to the bit.
+            const newDist = dist[v] + edge.weight, newTime = time[v] + edge.time;
+            const newRank = fastest ? newTime : newDist;
+            if (newRank < rank[u]) {
+               dist[u] = newDist;
+               time[u] = newTime;
+               this.prev[u] = v; // u's neighbour on the chosen path to/from the point
+               heap.push(u, newRank);
             }
          }
       }
 
       return gIdx;
+   }
+
+   /**
+    * On a fastest field: whether the route from the projection `near` leaves
+    * by the segment's p2 rather than p1 (arrives by it, on a forward field),
+    * comparing the times as setGoal ranked them. u, v: the ends' node indexes.
+    */
+   viaP2(near, u, v) {
+      const tu = u !== undefined ? this.time[u] : Infinity;
+      const tv = v !== undefined ? this.time[v] : Infinity;
+      const T = segSeconds(near.seg, this.ppm);
+      return tv + (1 - near.t) * T < tu + near.t * T;
    }
 
    /**
@@ -281,6 +324,9 @@ class RouteField {
          // One-way p1 -> p2: towards the point we leave via p2; from the
          // source we arrive via p1.
          d = this.forward ? du + near.t * L : dv + (1 - near.t) * L;
+      } else if (this.by === "time") {
+         // The end the fastest route uses, which need not be the nearer one.
+         d = this.viaP2(near, u, v) ? dv + (1 - near.t) * L : du + near.t * L;
       } else {
          d = Math.min(du + near.t * L, dv + (1 - near.t) * L);
       }
@@ -289,7 +335,7 @@ class RouteField {
    }
 
    /**
-    * Returns points along the shortest path from point to goal.
+    * Returns points along the field's route (shortest or fastest) from point to goal.
     * @param point {{x, y}}
     * @param maxLen {number}
     * @returns {Array<{x: number, y: number}>}
@@ -313,12 +359,14 @@ class RouteField {
       const startPt = { x: near.x, y: near.y };
       path.push(startPt);
 
-      // Leave the segment through the end with the shorter distance from here
-      // (as distanceAt measures it). Comparing the end nodes alone sends a car
-      // that just touched a side branch at the junction down the whole branch.
+      // Leave the segment through the end with the shorter distance (or time)
+      // from here, as distanceAt measures it. Comparing the end nodes alone sends
+      // a car that just touched a side branch at the junction down the whole branch.
       let nextNode = -1;
       if (this.respectOneWay && near.seg.oneWay) {
          nextNode = v;
+      } else if (this.by === "time") {
+         nextNode = this.viaP2(near, u, v) ? v : u;
       } else {
          const L = near.seg.length();
          nextNode = dv + (1 - near.t) * L < du + near.t * L ? v : u;
@@ -410,8 +458,9 @@ class RouteField {
       } else {
          const u = this.pointIndex.get(near.seg.p1);
          const v = this.pointIndex.get(near.seg.p2);
-         const du = u !== undefined ? this.dist[u] : Infinity;
-         const dv = v !== undefined ? this.dist[v] : Infinity;
+         const cost = this.by === "time" ? this.time : this.dist;
+         const du = u !== undefined ? cost[u] : Infinity;
+         const dv = v !== undefined ? cost[v] : Infinity;
          if (dv < du) {
             heading = Math.atan2(near.seg.p2.y - near.seg.p1.y, near.seg.p2.x - near.seg.p1.x);
          } else {
@@ -421,4 +470,89 @@ class RouteField {
 
       return { x: near.x, y: near.y, heading };
    }
+}
+
+/**
+ * Whether a trip from `a` to `b` ({lat, lon}) is faster over the expressway
+ * skeleton (motorway, trunk and link ways, OsmImporter.fetchSkeleton) than
+ * straight along local roads, and where to get on and off. Rough estimates,
+ * only to choose which roads to load (the route itself is then the fastest
+ * over the roads loaded): local roads take 1.35 × the straight line at
+ * 35 km/h; skeleton ways their maxspeed, else motorway 100, trunk 70, links
+ * 40 km/h, one way as tagged (motorways and links one-way unless tagged
+ * otherwise). A car gets on at a link end no other skeleton way shares (where
+ * the ramp meets a local road) or at any trunk node, within 12 km of `a`, and
+ * off at such a node within 12 km of `b`.
+ * @param skeleton {{nodes: number[], ways: Array<{tags: object, nodes: number[]}>}} compact extract
+ * @param a {{lat: number, lon: number}}
+ * @param b {{lat: number, lon: number}}
+ * @returns {{entry: object, exit: object, path: Array<{lat: number, lon: number}>, seconds: number, directSeconds: number}|null}
+ *   null unless the skeleton saves at least 10 %
+ */
+function planExpressway(skeleton, a, b) {
+   const LOCAL_MPS = 35 / 3.6, DETOUR = 1.35, REACH_M = 12000, GAIN = 0.1;
+   const CLASS_KMH = { motorway: 100, trunk: 70, link: 40 };
+   const local = (p, q) => (OsmImporter.distanceM(p, q) * DETOUR) / LOCAL_MPS;
+   const at = new Map();
+   const n = skeleton.nodes;
+   for (let i = 0; i + 2 < n.length; i += 3) at.set(n[i], { lat: n[i + 1], lon: n[i + 2] });
+   const ways = [], uses = new Map();
+   for (const w of skeleton.ways) {
+      const hw = w.tags.highway, link = hw === "motorway_link" || hw === "trunk_link";
+      if (!link && hw !== "motorway" && hw !== "trunk") continue;
+      const ids = w.nodes.filter((id) => at.has(id));
+      if (ids.length < 2) continue;
+      ways.push({ t: w.tags, ids, link });
+      for (const id of new Set(ids)) uses.set(id, (uses.get(id) || 0) + 1);
+   }
+   const adj = new Map(), access = new Set();
+   const edge = (u, v, s) => (adj.get(u) || adj.set(u, []).get(u)).push({ v, s });
+   for (const { t, ids, link } of ways) {
+      const reverse = t.oneway === "-1";
+      const oneWay = reverse || ["yes", "1", "true"].includes(t.oneway) || (t.oneway !== "no" && (link || t.highway === "motorway" || t.junction === "roundabout"));
+      const mps = (parseMaxSpeed(t.maxspeed) || CLASS_KMH[link ? "link" : t.highway]) / 3.6;
+      if (reverse) ids.reverse();
+      for (let k = 1; k < ids.length; k++) {
+         const s = OsmImporter.distanceM(at.get(ids[k - 1]), at.get(ids[k])) / mps;
+         edge(ids[k - 1], ids[k], s);
+         if (!oneWay) edge(ids[k], ids[k - 1], s);
+      }
+      if (t.highway === "trunk") {
+         for (const id of ids) access.add(id);
+      } else if (link) {
+         for (const id of [ids[0], ids[ids.length - 1]]) if (uses.get(id) === 1) access.add(id);
+      }
+   }
+
+   // From `a` to every way on within reach, then along the skeleton (Dijkstra by time).
+   const cost = new Map(), prev = new Map(), heap = new MinHeap();
+   for (const id of access) {
+      if (OsmImporter.distanceM(a, at.get(id)) > REACH_M) continue;
+      cost.set(id, local(a, at.get(id)));
+      heap.push(id, cost.get(id));
+   }
+   while (heap.size > 0) {
+      const { item: u, priority: s } = heap.pop();
+      if (s > cost.get(u)) continue;
+      for (const e of adj.get(u) || []) {
+         if (s + e.s < (cost.get(e.v) ?? Infinity)) {
+            cost.set(e.v, s + e.s);
+            prev.set(e.v, u);
+            heap.push(e.v, s + e.s);
+         }
+      }
+   }
+   // Off where the rest of the trip is soonest over.
+   let exit = null, seconds = Infinity;
+   for (const id of access) {
+      if (!cost.has(id) || OsmImporter.distanceM(at.get(id), b) > REACH_M) continue;
+      const s = cost.get(id) + local(at.get(id), b);
+      if (s < seconds) [exit, seconds] = [id, s];
+   }
+   const directSeconds = local(a, b);
+   if (exit === null || seconds > (1 - GAIN) * directSeconds) return null;
+   const path = [];
+   for (let id = exit; id !== undefined; id = prev.get(id)) path.push(at.get(id));
+   path.reverse();
+   return { entry: path[0], exit: path[path.length - 1], path, seconds, directSeconds };
 }

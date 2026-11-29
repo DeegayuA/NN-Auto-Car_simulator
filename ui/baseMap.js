@@ -19,7 +19,7 @@
 class BaseMap {
    static SOURCES = {
       carto: {
-         maxZoom: 20,
+         maxZoom: 18, // keyed tiles end at z18 (z19+ answer 403); deeper views scale z18 up
          themed: true, // has a dark style; the others are dimmed in the dark theme
          url: (z, x, y, { dark, hidpi, key }) => `https://basemaps.cartocdn.com/rastertiles/${dark ? "dark_all" : "light_all"}/${z}/${x}/${y}${hidpi ? "@2x" : ""}.png?key=${encodeURIComponent(key)}`,
       },

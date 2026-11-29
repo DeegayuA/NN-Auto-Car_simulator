@@ -38,7 +38,7 @@ class ControlPanel {
       baseline: ["fsm", "pid"],
       net: ["evolution", "imitation", "hybrid", "showcase"],
    };
-   static ROUTE_KEYS = ["episode.task", "episode.goalMode", "world.drivingSide", "world.speedLimits", "sensors.guidance"];
+   static ROUTE_KEYS = ["episode.task", "episode.goalMode", "world.drivingSide", "world.speedLimits", "world.routeBy", "sensors.guidance"];
    static LAYER_KEYS = ["render.showRoute", "render.showSensors", "render.showLabels", "render.buildings3d", "render.showDead", "render.showCrashes", "render.showBoundary"];
 
    static STATE_TEXT = { loading: "Loading", ready: "Ready", running: "Running", paused: "Paused", error: "Error" };
@@ -539,7 +539,7 @@ class ControlPanel {
       const sizes = [io[0], ...layers, io[1]];
       let weights = 0;
       for (let l = 0; l + 1 < sizes.length; l++) weights += (sizes[l] + 1) * sizes[l + 1];
-      ControlPanel.#text(this.ui.archSummary, `${sizes.join(" → ")} · ${weights.toLocaleString()} weights`);
+      ControlPanel.#text(this.ui.archSummary, `${sizes.join(" → ")} · ${weights.toLocaleString()} parameters`);
       ControlPanel.#text(this.ui.archOutputs, io[1] === DRIVE_ACTIONS.length
          ? `Outputs: ${io[1]} Q-values, one per driving action (${DRIVE_ACTIONS.map((a) => a.name.toLowerCase()).join(", ")}). They are the car's controls, so they are fixed.`
          : `Outputs: forward, left, right and reverse, each on above 0.5. They are the car's controls, so they are fixed.`);
@@ -1046,7 +1046,7 @@ class ControlPanel {
 
    /** Marks what the Milestone 1 project definition (PDF) specifies. */
    static #pdfBadge() {
-      return [ControlPanel.#el("span", { class: "pdf-badge", "aria-hidden": "true", text: "PDF" }), ControlPanel.#el("span", { class: "sr-only", text: " (Milestone 1 core)" })];
+      return [ControlPanel.#el("span", { class: "pdf-badge", "aria-hidden": "true", title: "Milestone 1 design", text: "M1" }), ControlPanel.#el("span", { class: "sr-only", text: " (Milestone 1 core)" })];
    }
 
    // ---------------------------------------------------------------- Map section
@@ -1125,7 +1125,8 @@ class ControlPanel {
    /** Credit for the base map actually drawn, the CARTO key field (CARTO only) and why the fallback shows, when it does. */
    #showBaseMap() {
       const { ui } = this;
-      const { basemap, cartoKey } = this.engine.config.map;
+      const { basemap } = this.engine.config.map;
+      const cartoKey = this.engine.config.map.cartoKey || window.NNAC_CARTO_KEY || ""; // as AppEngine draws it
       const why = BaseMap.unavailable(basemap, cartoKey);
       ui.mapCredit.innerHTML = BaseMap.credit(BaseMap.pick(basemap, cartoKey));
       if (this.#cartoKeyField) ControlPanel.#hide(this.#cartoKeyField, basemap !== "carto");
@@ -1673,13 +1674,14 @@ class ControlPanel {
       this.#fillRows(route);
    }
 
-   /** "14.4 km by road · 2 legs", and each leg's road distance when there are stops. */
+   /** "14.4 km by road · 18 min · 2 legs", and each leg's road distance and driving time when there are stops (times only with speed limits). */
    #renderSummary(route) {
       const { ui } = this;
       ControlPanel.#hide(ui.dirSummary, !route);
       if (!route) return;
       const n = route.legs.length;
-      ControlPanel.#text(ui.dirTotal, `${route.totalKm.toFixed(1)} km by road${n > 1 ? ` · ${n} legs` : ""}`); // as the engine's toast says it
+      const eta = (min) => (min !== null && min !== undefined ? ` · ${fmtMinutes(min)}` : "");
+      ControlPanel.#text(ui.dirTotal, `${route.totalKm.toFixed(1)} km by road${eta(route.totalMinutes)}${n > 1 ? ` · ${n} legs` : ""}`); // as the engine's toast says it
       const mark = (i) => ControlPanel.#el("span", { class: "dir-mark dir-mark-sm", "data-kind": i === 0 ? "from" : i === n ? "to" : "stop", text: i === 0 ? "A" : i === n ? "B" : String(i) });
       this.#sync(ui.dirLegs, n > 1 ? route.legs : [], (_, i) => `${i}/${n}`, (_, i) => ControlPanel.#el("li", { class: "dir-leg" },
          ControlPanel.#el("span", { class: "dir-leg-marks", "aria-hidden": "true" }, mark(i), "→", mark(i + 1)),
@@ -1688,7 +1690,7 @@ class ControlPanel {
          const to = leg.to.name || ControlPanel.#coords(leg.to);
          ControlPanel.#text(li.querySelector(".dir-leg-name").lastElementChild, to);
          ControlPanel.#attr(li.querySelector(".dir-leg-name"), "title", to);
-         ControlPanel.#text(li.querySelector(".dir-leg-km"), leg.km < 1 ? `${Math.round(leg.km * 1000)} m` : `${leg.km.toFixed(1)} km`);
+         ControlPanel.#text(li.querySelector(".dir-leg-km"), (leg.km < 1 ? `${Math.round(leg.km * 1000)} m` : `${leg.km.toFixed(1)} km`) + eta(leg.minutes));
       });
    }
 

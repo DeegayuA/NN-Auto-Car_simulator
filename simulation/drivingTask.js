@@ -4,7 +4,8 @@
  * Task 'explore' (Milestone 1): progress = road-network distance from the
  * start node (Dijkstra, interpolated on the nearest segment); drive as far
  * as possible. Task 'destination' (extension): progress = route distance
- * gained toward a goal; arriving ends the run with success.
+ * gained toward a goal, along the fastest route at the speed limits (or the
+ * shortest: world.routeBy); arriving ends the run with success.
  *
  * The route runs from the start through optional stops to the destination,
  * one leg per stop and one for the destination. Each car's tracker knows
@@ -208,7 +209,7 @@ class DrivingTask {
       this.cfg = cfg;
       this.params = vehicleParams(cfg);
       this.#newFromStart();
-      this.legs = []; // [{target, name, field, px, before}] to each stop, then the destination; see #placeGoal
+      this.legs = []; // [{target, name, field, px, seconds, before}] to each stop, then the destination; see #placeGoal
       this.goalLocked = false; // the user placed the destination: it stays when the start moves, and trainers don't move it
       this.startLocked = false; // the user placed the start: trainers don't move it
       this.countrySide = "left"; // Sri Lanka; the engine updates it for other countries
@@ -251,16 +252,26 @@ class DrivingTask {
 
    /** Distances FROM the start node, on the current world's roads. */
    #newFromStart() {
-      this.fromStart = new RouteField(this.world.graph, { respectOneWay: !!this.cfg.world.respectOneWay });
+      this.fromStart = new RouteField(this.world.graph, { respectOneWay: !!this.cfg.world.respectOneWay, ppm: this.world.ppm });
       this.fromStart.stickyPx = 6 * this.world.ppm;
    }
 
-   /** Another field over the same roads, sharing fromStart's indexes (building those takes 15× a Dijkstra). */
+   /** Another field over the same roads, sharing fromStart's indexes (building those takes 15× a Dijkstra) but never its results. */
    #field() {
       const f = Object.assign(Object.create(RouteField.prototype), this.fromStart);
-      f.dist = new Float64Array(f.dist.length).fill(Infinity);
-      f.prev = new Int32Array(f.prev.length).fill(-1);
+      const n = f.dist.length;
+      f.dist = new Float64Array(n).fill(Infinity);
+      f.time = new Float64Array(n).fill(Infinity);
+      f.prev = new Int32Array(n).fill(-1);
       return f;
+   }
+
+   /**
+    * What a leg's route is chosen by: the fastest at the speed limits, unless
+    * the shortest is asked for or there are no limits (then they're the same).
+    */
+   #legBy() {
+      return this.cfg.world.speedLimits && this.cfg.world.routeBy !== "distance" ? "time" : "distance";
    }
 
    /** Resolved driving side: 'none' | 'left' | 'right'. */
@@ -338,7 +349,11 @@ class DrivingTask {
       this.start = node;
       this.fromStart.setGoal(node, { forward: true });
       const kept = this.goalLocked && this.goal && Number.isFinite(this.#fromStartAt(this.goal));
-      this.#placeGoal(kept ? this.#targets() : [this.#farthestNode()]);
+      // Only a destination the user placed is routed by travel time; the automatic
+      // goal keeps the shortest route of Milestone 1, so start headings and route
+      // spawns (and the published experiments) stay as they were.
+      if (kept) this.#placeGoal(this.#targets(), this.#legBy());
+      else this.#placeGoal([this.#farthestNode()], "distance");
    }
 
    /** The stops and the destination as points (with their names), to place again. */
@@ -348,13 +363,14 @@ class DrivingTask {
 
    /**
     * Route the start through `targets` (the stops, then the destination):
-    * one leg per target, with the road distances TO it. Each target goes to
-    * the node nearest it that the one before can reach (with two-way roads
-    * only: that the start can reach), so every leg has a finite length `px`;
-    * `before` is the length of the legs before it.
+    * one leg per target, with the road distances TO it along the fastest (or
+    * shortest, #legBy) route. Each target goes to the node nearest it that
+    * the one before can reach (with two-way roads only: that the start can
+    * reach), so every leg has a finite length `px`, driven in `seconds` at the
+    * speed limits; `before` is the length of the legs before it.
     * @param targets {Array<{x: number, y: number, name?: string}>}
     */
-   #placeGoal(targets) {
+   #placeGoal(targets, by = "distance") {
       const pts = this.world.graph.points;
       const oneWay = this.fromStart.respectOneWay;
       let from = this.start, reach = this.fromStart, before = 0;
@@ -364,9 +380,10 @@ class DrivingTask {
          const i = reach.nearestNode(p, true);
          const target = i >= 0 ? pts[i] : from;
          const field = this.#field();
-         field.setGoal(target);
-         const px = field.dist[field.pointIndex.get(from)];
-         const leg = { target, name: p.name || null, field, px, before };
+         field.setGoal(target, { by });
+         const at = field.pointIndex.get(from);
+         const px = field.dist[at];
+         const leg = { target, name: p.name || null, field, px, seconds: field.time[at], before };
          before += px;
          from = target;
          return leg;
@@ -410,7 +427,7 @@ class DrivingTask {
       this.#newFromStart();
       this.start = world.graph.points[this.fromStart.nearestNode(start, false)];
       this.fromStart.setGoal(this.start, { forward: true });
-      this.#placeGoal(targets);
+      this.#placeGoal(targets, this.goalLocked ? this.#legBy() : "distance");
       for (const t of trackers) {
          t.segHint = t.vehicle.segHint = -1; // segment indexes of the old roads
          const p = this.progressAt(t.vehicle, t);
@@ -487,7 +504,7 @@ class DrivingTask {
    setGoal(point, stops = []) {
       if (this.fromStart.nearestNode(point, true) < 0) return;
       this.goalLocked = true;
-      this.#placeGoal([...stops, point]);
+      this.#placeGoal([...stops, point], this.#legBy());
    }
 
    /** A random reachable destination 40–100 % of the maximum route length away, without stops. */
@@ -499,7 +516,7 @@ class DrivingTask {
          const d = this.fromStart.dist[i];
          if (Number.isFinite(d) && d >= 0.4 * max && d <= max) pool.push(pts[i]);
       }
-      if (pool.length) this.#placeGoal([pool[Math.floor(Math.random() * pool.length)]]);
+      if (pool.length) this.#placeGoal([pool[Math.floor(Math.random() * pool.length)]], "distance");
    }
 
    /**

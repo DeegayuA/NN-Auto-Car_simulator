@@ -1,0 +1,1210 @@
+{
+ "meta": {
+  "wallSeconds": 2.44,
+  "source": "v4_heldout.json (episode records with termination fields)",
+  "seed": 2026,
+  "bootstrapIterations": 2000
+ },
+ "baseRate": {
+  "rule": "points every 5 m along every road segment of the network; distance to the nearest node of degree >= 3",
+  "points": 46192,
+  "junctions": 1113,
+  "withinM": {
+   "15": 0.2129,
+   "30": 0.3897
+  },
+  "quantilesM": {
+   "0.1": 7.4,
+   "0.25": 17.6,
+   "0.5": 41.8,
+   "0.75": 78.9,
+   "0.9": 130.5
+  },
+  "kmByClass": {
+   "residential": 129.387,
+   "unclassified": 5.052,
+   "tertiary": 18.065,
+   "primary": 15.74,
+   "living_street": 34.727,
+   "trunk": 11.932,
+   "secondary": 0.639,
+   "motorway": 15.217
+  }
+ },
+ "radiiM": [
+  15,
+  30
+ ],
+ "arms": {
+  "GA roulette (Milestone 1)": {
+   "episodes": 200,
+   "causes": {
+    "collision": 191,
+    "timeout": 6,
+    "stall": 3
+   },
+   "collisions": 191,
+   "junction": {
+    "quantilesM": {
+     "0.1": 3.7,
+     "0.25": 5.4,
+     "0.5": 8.9,
+     "0.75": 37.5,
+     "0.9": 89.1
+    },
+    "within": {
+     "15": {
+      "share": 0.6073,
+      "lo": 0.511,
+      "hi": 0.7083,
+      "relativeRisk": 2.85,
+      "rrLo": 2.4,
+      "rrHi": 3.33
+     },
+     "30": {
+      "share": 0.6963,
+      "lo": 0.5947,
+      "hi": 0.7901,
+      "relativeRisk": 1.79,
+      "rrLo": 1.53,
+      "rrHi": 2.03
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 104,
+     "share": 0.5445,
+     "kmShare": 0.5607,
+     "ratio": 0.97
+    },
+    "tertiary": {
+     "collisions": 24,
+     "share": 0.1257,
+     "kmShare": 0.0783,
+     "ratio": 1.61
+    },
+    "secondary": {
+     "collisions": 2,
+     "share": 0.0105,
+     "kmShare": 0.0028,
+     "ratio": 3.78
+    },
+    "primary": {
+     "collisions": 23,
+     "share": 0.1204,
+     "kmShare": 0.0682,
+     "ratio": 1.77
+    },
+    "trunk": {
+     "collisions": 27,
+     "share": 0.1414,
+     "kmShare": 0.0517,
+     "ratio": 2.73
+    },
+    "living_street": {
+     "collisions": 11,
+     "share": 0.0576,
+     "kmShare": 0.1505,
+     "ratio": 0.38
+    }
+   }
+  },
+  "GA tournament": {
+   "episodes": 200,
+   "causes": {
+    "timeout": 8,
+    "collision": 182,
+    "lost": 1,
+    "stall": 8,
+    "reverse": 1
+   },
+   "collisions": 182,
+   "junction": {
+    "quantilesM": {
+     "0.1": 4.4,
+     "0.25": 6.1,
+     "0.5": 16.5,
+     "0.75": 54,
+     "0.9": 127.5
+    },
+    "within": {
+     "15": {
+      "share": 0.4945,
+      "lo": 0.3859,
+      "hi": 0.6,
+      "relativeRisk": 2.32,
+      "rrLo": 1.81,
+      "rrHi": 2.82
+     },
+     "30": {
+      "share": 0.5824,
+      "lo": 0.4775,
+      "hi": 0.6889,
+      "relativeRisk": 1.49,
+      "rrLo": 1.23,
+      "rrHi": 1.77
+     }
+    }
+   },
+   "byClass": {
+    "primary": {
+     "collisions": 19,
+     "share": 0.1044,
+     "kmShare": 0.0682,
+     "ratio": 1.53
+    },
+    "residential": {
+     "collisions": 102,
+     "share": 0.5604,
+     "kmShare": 0.5607,
+     "ratio": 1
+    },
+    "tertiary": {
+     "collisions": 17,
+     "share": 0.0934,
+     "kmShare": 0.0783,
+     "ratio": 1.19
+    },
+    "trunk": {
+     "collisions": 21,
+     "share": 0.1154,
+     "kmShare": 0.0517,
+     "ratio": 2.23
+    },
+    "living_street": {
+     "collisions": 21,
+     "share": 0.1154,
+     "kmShare": 0.1505,
+     "ratio": 0.77
+    },
+    "secondary": {
+     "collisions": 2,
+     "share": 0.011,
+     "kmShare": 0.0028,
+     "ratio": 3.97
+    }
+   }
+  },
+  "GA clone-and-mutate (v2.1)": {
+   "episodes": 200,
+   "causes": {
+    "timeout": 8,
+    "collision": 156,
+    "stall": 35,
+    "lost": 1
+   },
+   "collisions": 156,
+   "junction": {
+    "quantilesM": {
+     "0.1": 3.4,
+     "0.25": 5,
+     "0.5": 11.5,
+     "0.75": 44.3,
+     "0.9": 81.7
+    },
+    "within": {
+     "15": {
+      "share": 0.6026,
+      "lo": 0.5091,
+      "hi": 0.7037,
+      "relativeRisk": 2.83,
+      "rrLo": 2.39,
+      "rrHi": 3.31
+     },
+     "30": {
+      "share": 0.6667,
+      "lo": 0.5644,
+      "hi": 0.7677,
+      "relativeRisk": 1.71,
+      "rrLo": 1.45,
+      "rrHi": 1.97
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 91,
+     "share": 0.5833,
+     "kmShare": 0.5607,
+     "ratio": 1.04
+    },
+    "tertiary": {
+     "collisions": 21,
+     "share": 0.1346,
+     "kmShare": 0.0783,
+     "ratio": 1.72
+    },
+    "trunk": {
+     "collisions": 16,
+     "share": 0.1026,
+     "kmShare": 0.0517,
+     "ratio": 1.98
+    },
+    "living_street": {
+     "collisions": 13,
+     "share": 0.0833,
+     "kmShare": 0.1505,
+     "ratio": 0.55
+    },
+    "primary": {
+     "collisions": 15,
+     "share": 0.0962,
+     "kmShare": 0.0682,
+     "ratio": 1.41
+    }
+   }
+  },
+  "DAgger (FSM teacher)": {
+   "episodes": 200,
+   "causes": {
+    "collision": 193,
+    "timeout": 7
+   },
+   "collisions": 193,
+   "junction": {
+    "quantilesM": {
+     "0.1": 4.9,
+     "0.25": 5.4,
+     "0.5": 18.4,
+     "0.75": 61.5,
+     "0.9": 107
+    },
+    "within": {
+     "15": {
+      "share": 0.456,
+      "lo": 0.3222,
+      "hi": 0.5897,
+      "relativeRisk": 2.14,
+      "rrLo": 1.51,
+      "rrHi": 2.77
+     },
+     "30": {
+      "share": 0.5751,
+      "lo": 0.4432,
+      "hi": 0.71,
+      "relativeRisk": 1.48,
+      "rrLo": 1.14,
+      "rrHi": 1.82
+     }
+    }
+   },
+   "byClass": {
+    "tertiary": {
+     "collisions": 11,
+     "share": 0.057,
+     "kmShare": 0.0783,
+     "ratio": 0.73
+    },
+    "residential": {
+     "collisions": 134,
+     "share": 0.6943,
+     "kmShare": 0.5607,
+     "ratio": 1.24
+    },
+    "trunk": {
+     "collisions": 20,
+     "share": 0.1036,
+     "kmShare": 0.0517,
+     "ratio": 2
+    },
+    "living_street": {
+     "collisions": 23,
+     "share": 0.1192,
+     "kmShare": 0.1505,
+     "ratio": 0.79
+    },
+    "primary": {
+     "collisions": 3,
+     "share": 0.0155,
+     "kmShare": 0.0682,
+     "ratio": 0.23
+    },
+    "unclassified": {
+     "collisions": 2,
+     "share": 0.0104,
+     "kmShare": 0.0219,
+     "ratio": 0.47
+    }
+   }
+  },
+  "Hybrid (DAgger → GA)": {
+   "episodes": 200,
+   "causes": {
+    "collision": 195,
+    "lost": 2,
+    "timeout": 3
+   },
+   "collisions": 195,
+   "junction": {
+    "quantilesM": {
+     "0.1": 4.7,
+     "0.25": 5.3,
+     "0.5": 18.2,
+     "0.75": 49.4,
+     "0.9": 81.7
+    },
+    "within": {
+     "15": {
+      "share": 0.4769,
+      "lo": 0.3575,
+      "hi": 0.5949,
+      "relativeRisk": 2.24,
+      "rrLo": 1.68,
+      "rrHi": 2.79
+     },
+     "30": {
+      "share": 0.5795,
+      "lo": 0.4583,
+      "hi": 0.7056,
+      "relativeRisk": 1.49,
+      "rrLo": 1.18,
+      "rrHi": 1.81
+     }
+    }
+   },
+   "byClass": {
+    "tertiary": {
+     "collisions": 20,
+     "share": 0.1026,
+     "kmShare": 0.0783,
+     "ratio": 1.31
+    },
+    "residential": {
+     "collisions": 118,
+     "share": 0.6051,
+     "kmShare": 0.5607,
+     "ratio": 1.08
+    },
+    "trunk": {
+     "collisions": 34,
+     "share": 0.1744,
+     "kmShare": 0.0517,
+     "ratio": 3.37
+    },
+    "living_street": {
+     "collisions": 19,
+     "share": 0.0974,
+     "kmShare": 0.1505,
+     "ratio": 0.65
+    },
+    "primary": {
+     "collisions": 4,
+     "share": 0.0205,
+     "kmShare": 0.0682,
+     "ratio": 0.3
+    }
+   }
+  },
+  "Double DQN": {
+   "episodes": 120,
+   "causes": {
+    "stall": 84,
+    "collision": 36
+   },
+   "collisions": 36,
+   "junction": {
+    "quantilesM": {
+     "0.1": 5.9,
+     "0.25": 8.4,
+     "0.5": 15,
+     "0.75": 51.9,
+     "0.9": 108.9
+    },
+    "within": {
+     "15": {
+      "share": 0.5278,
+      "lo": 0.3438,
+      "hi": 0.7,
+      "relativeRisk": 2.48,
+      "rrLo": 1.61,
+      "rrHi": 3.29
+     },
+     "30": {
+      "share": 0.5833,
+      "lo": 0.4063,
+      "hi": 0.7568,
+      "relativeRisk": 1.5,
+      "rrLo": 1.04,
+      "rrHi": 1.94
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 25,
+     "share": 0.6944,
+     "kmShare": 0.5607,
+     "ratio": 1.24
+    },
+    "tertiary": {
+     "collisions": 5,
+     "share": 0.1389,
+     "kmShare": 0.0783,
+     "ratio": 1.77
+    },
+    "primary": {
+     "collisions": 4,
+     "share": 0.1111,
+     "kmShare": 0.0682,
+     "ratio": 1.63
+    },
+    "living_street": {
+     "collisions": 2,
+     "share": 0.0556,
+     "kmShare": 0.1505,
+     "ratio": 0.37
+    }
+   }
+  },
+  "FSM (tuned)": {
+   "episodes": 40,
+   "causes": {
+    "collision": 33,
+    "timeout": 5,
+    "lost": 2
+   },
+   "collisions": 33,
+   "junction": {
+    "quantilesM": {
+     "0.1": 5.3,
+     "0.25": 8.8,
+     "0.5": 33.2,
+     "0.75": 72.5,
+     "0.9": 259.5
+    },
+    "within": {
+     "15": {
+      "share": 0.4242,
+      "lo": 0.2647,
+      "hi": 0.6,
+      "relativeRisk": 1.99,
+      "rrLo": 1.24,
+      "rrHi": 2.82
+     },
+     "30": {
+      "share": 0.4545,
+      "lo": 0.2857,
+      "hi": 0.6286,
+      "relativeRisk": 1.17,
+      "rrLo": 0.73,
+      "rrHi": 1.61
+     }
+    }
+   },
+   "byClass": {
+    "tertiary": {
+     "collisions": 4,
+     "share": 0.1212,
+     "kmShare": 0.0783,
+     "ratio": 1.55
+    },
+    "primary": {
+     "collisions": 7,
+     "share": 0.2121,
+     "kmShare": 0.0682,
+     "ratio": 3.11
+    },
+    "secondary": {
+     "collisions": 1,
+     "share": 0.0303,
+     "kmShare": 0.0028,
+     "ratio": 10.95
+    },
+    "trunk": {
+     "collisions": 11,
+     "share": 0.3333,
+     "kmShare": 0.0517,
+     "ratio": 6.45
+    },
+    "residential": {
+     "collisions": 7,
+     "share": 0.2121,
+     "kmShare": 0.5607,
+     "ratio": 0.38
+    },
+    "living_street": {
+     "collisions": 3,
+     "share": 0.0909,
+     "kmShare": 0.1505,
+     "ratio": 0.6
+    }
+   }
+  },
+  "PID (tuned)": {
+   "episodes": 40,
+   "causes": {
+    "collision": 36,
+    "lost": 2,
+    "timeout": 2
+   },
+   "collisions": 36,
+   "junction": {
+    "quantilesM": {
+     "0.1": 2.8,
+     "0.25": 6.5,
+     "0.5": 15.2,
+     "0.75": 61.2,
+     "0.9": 127.7
+    },
+    "within": {
+     "15": {
+      "share": 0.5,
+      "lo": 0.3429,
+      "hi": 0.6571,
+      "relativeRisk": 2.35,
+      "rrLo": 1.61,
+      "rrHi": 3.09
+     },
+     "30": {
+      "share": 0.5833,
+      "lo": 0.4167,
+      "hi": 0.7429,
+      "relativeRisk": 1.5,
+      "rrLo": 1.07,
+      "rrHi": 1.91
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 15,
+     "share": 0.4167,
+     "kmShare": 0.5607,
+     "ratio": 0.74
+    },
+    "tertiary": {
+     "collisions": 3,
+     "share": 0.0833,
+     "kmShare": 0.0783,
+     "ratio": 1.06
+    },
+    "secondary": {
+     "collisions": 1,
+     "share": 0.0278,
+     "kmShare": 0.0028,
+     "ratio": 10.04
+    },
+    "trunk": {
+     "collisions": 9,
+     "share": 0.25,
+     "kmShare": 0.0517,
+     "ratio": 4.84
+    },
+    "living_street": {
+     "collisions": 7,
+     "share": 0.1944,
+     "kmShare": 0.1505,
+     "ratio": 1.29
+    },
+    "primary": {
+     "collisions": 1,
+     "share": 0.0278,
+     "kmShare": 0.0682,
+     "ratio": 0.41
+    }
+   }
+  },
+  "FSM (app defaults)": {
+   "episodes": 40,
+   "causes": {
+    "lost": 5,
+    "collision": 32,
+    "timeout": 3
+   },
+   "collisions": 32,
+   "junction": {
+    "quantilesM": {
+     "0.1": 6,
+     "0.25": 14.4,
+     "0.5": 45.2,
+     "0.75": 82.1,
+     "0.9": 130.3
+    },
+    "within": {
+     "15": {
+      "share": 0.2813,
+      "lo": 0.129,
+      "hi": 0.4375,
+      "relativeRisk": 1.32,
+      "rrLo": 0.61,
+      "rrHi": 2.05
+     },
+     "30": {
+      "share": 0.3438,
+      "lo": 0.1818,
+      "hi": 0.5152,
+      "relativeRisk": 0.88,
+      "rrLo": 0.47,
+      "rrHi": 1.32
+     }
+    }
+   },
+   "byClass": {
+    "primary": {
+     "collisions": 1,
+     "share": 0.0313,
+     "kmShare": 0.0682,
+     "ratio": 0.46
+    },
+    "residential": {
+     "collisions": 9,
+     "share": 0.2813,
+     "kmShare": 0.5607,
+     "ratio": 0.5
+    },
+    "trunk": {
+     "collisions": 11,
+     "share": 0.3438,
+     "kmShare": 0.0517,
+     "ratio": 6.65
+    },
+    "living_street": {
+     "collisions": 9,
+     "share": 0.2813,
+     "kmShare": 0.1505,
+     "ratio": 1.87
+    },
+    "tertiary": {
+     "collisions": 2,
+     "share": 0.0625,
+     "kmShare": 0.0783,
+     "ratio": 0.8
+    }
+   }
+  },
+  "PID (app defaults)": {
+   "episodes": 40,
+   "causes": {
+    "collision": 40
+   },
+   "collisions": 40,
+   "junction": {
+    "quantilesM": {
+     "0.1": 3.3,
+     "0.25": 15.8,
+     "0.5": 28,
+     "0.75": 76.6,
+     "0.9": 141.3
+    },
+    "within": {
+     "15": {
+      "share": 0.225,
+      "lo": 0.1,
+      "hi": 0.375,
+      "relativeRisk": 1.06,
+      "rrLo": 0.47,
+      "rrHi": 1.76
+     },
+     "30": {
+      "share": 0.525,
+      "lo": 0.375,
+      "hi": 0.675,
+      "relativeRisk": 1.35,
+      "rrLo": 0.96,
+      "rrHi": 1.73
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 28,
+     "share": 0.7,
+     "kmShare": 0.5607,
+     "ratio": 1.25
+    },
+    "tertiary": {
+     "collisions": 7,
+     "share": 0.175,
+     "kmShare": 0.0783,
+     "ratio": 2.24
+    },
+    "primary": {
+     "collisions": 4,
+     "share": 0.1,
+     "kmShare": 0.0682,
+     "ratio": 1.47
+    },
+    "unclassified": {
+     "collisions": 1,
+     "share": 0.025,
+     "kmShare": 0.0219,
+     "ratio": 1.14
+    }
+   }
+  },
+  "Random network": {
+   "episodes": 200,
+   "causes": {
+    "collision": 41,
+    "reverse": 41,
+    "stall": 117,
+    "oscillation": 1
+   },
+   "collisions": 41,
+   "junction": {
+    "quantilesM": {
+     "0.1": 3.5,
+     "0.25": 5.7,
+     "0.5": 7.9,
+     "0.75": 38.3,
+     "0.9": 98.3
+    },
+    "within": {
+     "15": {
+      "share": 0.5854,
+      "lo": 0.425,
+      "hi": 0.7317,
+      "relativeRisk": 2.75,
+      "rrLo": 2,
+      "rrHi": 3.44
+     },
+     "30": {
+      "share": 0.6585,
+      "lo": 0.5,
+      "hi": 0.8049,
+      "relativeRisk": 1.69,
+      "rrLo": 1.28,
+      "rrHi": 2.07
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 29,
+     "share": 0.7073,
+     "kmShare": 0.5607,
+     "ratio": 1.26
+    },
+    "tertiary": {
+     "collisions": 4,
+     "share": 0.0976,
+     "kmShare": 0.0783,
+     "ratio": 1.25
+    },
+    "primary": {
+     "collisions": 6,
+     "share": 0.1463,
+     "kmShare": 0.0682,
+     "ratio": 2.15
+    },
+    "unclassified": {
+     "collisions": 1,
+     "share": 0.0244,
+     "kmShare": 0.0219,
+     "ratio": 1.11
+    },
+    "living_street": {
+     "collisions": 1,
+     "share": 0.0244,
+     "kmShare": 0.1505,
+     "ratio": 0.16
+    }
+   }
+  },
+  "Autopilot (privileged)": {
+   "episodes": 40,
+   "causes": {
+    "timeout": 40
+   },
+   "collisions": 0
+  },
+  "GA DR": {
+   "episodes": 200,
+   "causes": {
+    "collision": 182,
+    "lost": 11,
+    "stall": 5,
+    "timeout": 2
+   },
+   "collisions": 182,
+   "junction": {
+    "quantilesM": {
+     "0.1": 5.2,
+     "0.25": 6.9,
+     "0.5": 34.3,
+     "0.75": 76.3,
+     "0.9": 129.2
+    },
+    "within": {
+     "15": {
+      "share": 0.4341,
+      "lo": 0.3636,
+      "hi": 0.5081,
+      "relativeRisk": 2.04,
+      "rrLo": 1.71,
+      "rrHi": 2.39
+     },
+     "30": {
+      "share": 0.467,
+      "lo": 0.3923,
+      "hi": 0.5405,
+      "relativeRisk": 1.2,
+      "rrLo": 1.01,
+      "rrHi": 1.39
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 116,
+     "share": 0.6374,
+     "kmShare": 0.5607,
+     "ratio": 1.14
+    },
+    "unclassified": {
+     "collisions": 2,
+     "share": 0.011,
+     "kmShare": 0.0219,
+     "ratio": 0.5
+    },
+    "trunk": {
+     "collisions": 16,
+     "share": 0.0879,
+     "kmShare": 0.0517,
+     "ratio": 1.7
+    },
+    "living_street": {
+     "collisions": 23,
+     "share": 0.1264,
+     "kmShare": 0.1505,
+     "ratio": 0.84
+    },
+    "tertiary": {
+     "collisions": 13,
+     "share": 0.0714,
+     "kmShare": 0.0783,
+     "ratio": 0.91
+    },
+    "primary": {
+     "collisions": 12,
+     "share": 0.0659,
+     "kmShare": 0.0682,
+     "ratio": 0.97
+    }
+   }
+  },
+  "GA DR+VS": {
+   "episodes": 200,
+   "causes": {
+    "timeout": 28,
+    "collision": 162,
+    "lost": 10
+   },
+   "collisions": 162,
+   "junction": {
+    "quantilesM": {
+     "0.1": 4.9,
+     "0.25": 8.2,
+     "0.5": 40.2,
+     "0.75": 80.6,
+     "0.9": 218.1
+    },
+    "within": {
+     "15": {
+      "share": 0.3519,
+      "lo": 0.253,
+      "hi": 0.4588,
+      "relativeRisk": 1.65,
+      "rrLo": 1.19,
+      "rrHi": 2.16
+     },
+     "30": {
+      "share": 0.4259,
+      "lo": 0.3234,
+      "hi": 0.5423,
+      "relativeRisk": 1.09,
+      "rrLo": 0.83,
+      "rrHi": 1.39
+     }
+    }
+   },
+   "byClass": {
+    "primary": {
+     "collisions": 23,
+     "share": 0.142,
+     "kmShare": 0.0682,
+     "ratio": 2.08
+    },
+    "residential": {
+     "collisions": 67,
+     "share": 0.4136,
+     "kmShare": 0.5607,
+     "ratio": 0.74
+    },
+    "trunk": {
+     "collisions": 32,
+     "share": 0.1975,
+     "kmShare": 0.0517,
+     "ratio": 3.82
+    },
+    "tertiary": {
+     "collisions": 14,
+     "share": 0.0864,
+     "kmShare": 0.0783,
+     "ratio": 1.1
+    },
+    "living_street": {
+     "collisions": 23,
+     "share": 0.142,
+     "kmShare": 0.1505,
+     "ratio": 0.94
+    },
+    "secondary": {
+     "collisions": 2,
+     "share": 0.0123,
+     "kmShare": 0.0028,
+     "ratio": 4.46
+    },
+    "motorway": {
+     "collisions": 1,
+     "share": 0.0062,
+     "kmShare": 0.0659,
+     "ratio": 0.09
+    }
+   }
+  },
+  "GA DR+K3": {
+   "episodes": 200,
+   "causes": {
+    "collision": 154,
+    "timeout": 30,
+    "lost": 8,
+    "stall": 8
+   },
+   "collisions": 154,
+   "junction": {
+    "quantilesM": {
+     "0.1": 5.4,
+     "0.25": 8.7,
+     "0.5": 37.1,
+     "0.75": 76.8,
+     "0.9": 214.1
+    },
+    "within": {
+     "15": {
+      "share": 0.3506,
+      "lo": 0.2595,
+      "hi": 0.4521,
+      "relativeRisk": 1.65,
+      "rrLo": 1.22,
+      "rrHi": 2.12
+     },
+     "30": {
+      "share": 0.4351,
+      "lo": 0.3354,
+      "hi": 0.5333,
+      "relativeRisk": 1.12,
+      "rrLo": 0.86,
+      "rrHi": 1.37
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 63,
+     "share": 0.4091,
+     "kmShare": 0.5607,
+     "ratio": 0.73
+    },
+    "tertiary": {
+     "collisions": 17,
+     "share": 0.1104,
+     "kmShare": 0.0783,
+     "ratio": 1.41
+    },
+    "trunk": {
+     "collisions": 28,
+     "share": 0.1818,
+     "kmShare": 0.0517,
+     "ratio": 3.52
+    },
+    "living_street": {
+     "collisions": 23,
+     "share": 0.1494,
+     "kmShare": 0.1505,
+     "ratio": 0.99
+    },
+    "primary": {
+     "collisions": 19,
+     "share": 0.1234,
+     "kmShare": 0.0682,
+     "ratio": 1.81
+    },
+    "unclassified": {
+     "collisions": 3,
+     "share": 0.0195,
+     "kmShare": 0.0219,
+     "ratio": 0.89
+    },
+    "secondary": {
+     "collisions": 1,
+     "share": 0.0065,
+     "kmShare": 0.0028,
+     "ratio": 2.35
+    }
+   }
+  },
+  "GA-G (improved)": {
+   "episodes": 200,
+   "causes": {
+    "timeout": 32,
+    "collision": 152,
+    "lost": 8,
+    "stall": 8
+   },
+   "collisions": 152,
+   "junction": {
+    "quantilesM": {
+     "0.1": 6,
+     "0.25": 7.5,
+     "0.5": 30.1,
+     "0.75": 77.1,
+     "0.9": 220.2
+    },
+    "within": {
+     "15": {
+      "share": 0.4079,
+      "lo": 0.3036,
+      "hi": 0.5241,
+      "relativeRisk": 1.92,
+      "rrLo": 1.43,
+      "rrHi": 2.46
+     },
+     "30": {
+      "share": 0.4934,
+      "lo": 0.3827,
+      "hi": 0.5948,
+      "relativeRisk": 1.27,
+      "rrLo": 0.98,
+      "rrHi": 1.53
+     }
+    }
+   },
+   "byClass": {
+    "residential": {
+     "collisions": 61,
+     "share": 0.4013,
+     "kmShare": 0.5607,
+     "ratio": 0.72
+    },
+    "primary": {
+     "collisions": 16,
+     "share": 0.1053,
+     "kmShare": 0.0682,
+     "ratio": 1.54
+    },
+    "tertiary": {
+     "collisions": 12,
+     "share": 0.0789,
+     "kmShare": 0.0783,
+     "ratio": 1.01
+    },
+    "trunk": {
+     "collisions": 37,
+     "share": 0.2434,
+     "kmShare": 0.0517,
+     "ratio": 4.71
+    },
+    "living_street": {
+     "collisions": 21,
+     "share": 0.1382,
+     "kmShare": 0.1505,
+     "ratio": 0.92
+    },
+    "secondary": {
+     "collisions": 3,
+     "share": 0.0197,
+     "kmShare": 0.0028,
+     "ratio": 7.13
+    },
+    "unclassified": {
+     "collisions": 1,
+     "share": 0.0066,
+     "kmShare": 0.0219,
+     "ratio": 0.3
+    },
+    "motorway": {
+     "collisions": 1,
+     "share": 0.0066,
+     "kmShare": 0.0659,
+     "ratio": 0.1
+    }
+   }
+  },
+  "GA DR+VS 90g": {
+   "episodes": 200,
+   "causes": {
+    "timeout": 38,
+    "collision": 154,
+    "lost": 8
+   },
+   "collisions": 154,
+   "junction": {
+    "quantilesM": {
+     "0.1": 5.3,
+     "0.25": 12.3,
+     "0.5": 49.5,
+     "0.75": 84.4,
+     "0.9": 256.3
+    },
+    "within": {
+     "15": {
+      "share": 0.2792,
+      "lo": 0.195,
+      "hi": 0.3716,
+      "relativeRisk": 1.31,
+      "rrLo": 0.92,
+      "rrHi": 1.75
+     },
+     "30": {
+      "share": 0.3442,
+      "lo": 0.2367,
+      "hi": 0.4545,
+      "relativeRisk": 0.88,
+      "rrLo": 0.61,
+      "rrHi": 1.17
+     }
+    }
+   },
+   "byClass": {
+    "primary": {
+     "collisions": 18,
+     "share": 0.1169,
+     "kmShare": 0.0682,
+     "ratio": 1.71
+    },
+    "trunk": {
+     "collisions": 42,
+     "share": 0.2727,
+     "kmShare": 0.0517,
+     "ratio": 5.27
+    },
+    "residential": {
+     "collisions": 58,
+     "share": 0.3766,
+     "kmShare": 0.5607,
+     "ratio": 0.67
+    },
+    "living_street": {
+     "collisions": 27,
+     "share": 0.1753,
+     "kmShare": 0.1505,
+     "ratio": 1.17
+    },
+    "tertiary": {
+     "collisions": 8,
+     "share": 0.0519,
+     "kmShare": 0.0783,
+     "ratio": 0.66
+    },
+    "secondary": {
+     "collisions": 1,
+     "share": 0.0065,
+     "kmShare": 0.0028,
+     "ratio": 2.35
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,6 @@
+# The app is a static site; the only build step writes env.js from the CARTO_KEY
+# environment variable (Site configuration → Environment variables), so the key
+# stays out of the repository. Without CARTO_KEY the site deploys as committed.
+[build]
+  publish = "."
+  command = "node tools/writeEnv.js"

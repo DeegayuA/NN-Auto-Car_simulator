@@ -134,6 +134,163 @@ module.exports = {
       rev2.setGoal(a);
       t.assert(fwd2.dist[2] === rev2.dist[2], "forward == reverse on an undirected graph");
 
+      // --- fastest routes --------------------------------------------------
+      // S to G: a short slow road (1 km at 20 km/h) or a long fast one (1.4 km at 100 km/h).
+      {
+         const S = new GeoPoint(0, 0), G = new GeoPoint(1000, 0), F1 = new GeoPoint(300, -400), F2 = new GeoPoint(700, -400);
+         const road = (p, q, highway, speedLimitKmh) => Object.assign(new LineSegment(p, q), { highway, speedLimitKmh, level: 0 });
+         const roads = () => [road(S, G, "residential", 20), road(S, F1, "trunk", 100), road(F1, F2, "trunk", 100), road(F2, G, "trunk", 100)];
+         const two = new NodeGraph([S, G, F1, F2], roads());
+         const fast = new RouteField(two), short = new RouteField(two), plain = new RouteField(two);
+         fast.setGoal(G, { by: "time" });
+         short.setGoal(G, { by: "distance" });
+         plain.setGoal(G);
+         const via = (f) => f.pathFrom(S).map((p) => `${p.x},${p.y}`).join(" ");
+         t.assert(via(fast) === "0,0 300,-400 700,-400 1000,0" && via(short) === "0,0 1000,0", "by time the route takes the long fast road, by distance the short slow one", `${via(fast)} | ${via(short)}`);
+         t.assert(fast.dist[0] === 1400 && short.dist[0] === 1000, "dist is px along the chosen route", `${fast.dist[0]} / ${short.dist[0]}`);
+         t.approx(fast.time[0], 1400 / (100 / 3.6), 1e-9, "time is seconds along the fastest route (1 px = 1 m here)…");
+         t.approx(short.time[0], 1000 / (20 / 3.6), 1e-9, "…and along the shortest");
+         t.assert(plain.dist.every((v, i) => Object.is(v, short.dist[i])) && plain.prev.every((v, i) => v === short.prev[i]), "by distance is the default");
+         // 100 m along the slow road from S, going back to S and the fast road is quicker.
+         const p = { x: 100, y: 0 };
+         t.assert(fast.distanceAt(p).dist === 1500 && short.distanceAt(p).dist === 900, "distanceAt follows the end the chosen route leaves by", `${fast.distanceAt(p).dist} / ${short.distanceAt(p).dist}`);
+
+         // Destination legs: fastest with speed limits unless the shortest is asked for; the explore field always by distance.
+         const legs = (worldCfg) => {
+            const c = sim.Config.defaults();
+            Object.assign(c.world, worldCfg);
+            const w = sim.SimulationWorld.build({ graph: { points: [S, G, F1, F2], segments: roads() }, buildings: [], areas: [], rails: [], labels: [], meta: {} }, c);
+            const tk = new sim.DrivingTask(w, c);
+            tk.setStart(S);
+            tk.setGoal(G);
+            return `${Math.round(tk.legs[0].px)},${Math.round(tk.fromStart.dist[tk.fromStart.pointIndex.get(G)])}`;
+         };
+         const [byTime, byDistance, noLimits] = [{}, { routeBy: "distance" }, { speedLimits: false }].map(legs);
+         t.assert(byTime === "1400,1000" && byDistance === "1000,1000" && noLimits === "1000,1000", "legs are fastest by default, shortest when asked or without speed limits; the explore field stays shortest", `${byTime} | ${byDistance} | ${noLimits}`);
+         // An automatic destination (no setGoal) keeps Milestone 1's shortest route, so start
+         // headings and route spawns, and with them the published experiments, do not change.
+         const autoLeg = (worldCfg) => {
+            const c = sim.Config.defaults();
+            Object.assign(c.world, worldCfg);
+            const w = sim.SimulationWorld.build({ graph: { points: [S, G, F1, F2], segments: roads() }, buildings: [], areas: [], rails: [], labels: [], meta: {} }, c);
+            const tk = new sim.DrivingTask(w, c);
+            tk.setStart(S);
+            return `${Math.round(tk.legs[0].px)},${tk.startPose.heading.toFixed(6)}`;
+         };
+         t.assert(autoLeg({}) === autoLeg({ routeBy: "distance" }), "an automatic destination is routed as in Milestone 1, whatever routeBy says", `${autoLeg({})} | ${autoLeg({ routeBy: "distance" })}`);
+      }
+
+      // --- the Milestone 1 progress field is unchanged ---------------------------
+      // fromStart against a plain distance-only Dijkstra over the same segments (both ways, as Milestone 1 ignores one-way tags).
+      {
+         const pts = world.graph.points, idx = new Map(pts.map((p, i) => [p, i]));
+         const adj = pts.map(() => []);
+         for (const s of world.graph.segments) {
+            const u = idx.get(s.p1), v = idx.get(s.p2), len = Math.hypot(s.p1.x - s.p2.x, s.p1.y - s.p2.y);
+            adj[u].push([v, len]);
+            adj[v].push([u, len]);
+         }
+         const dist = new Float64Array(pts.length).fill(Infinity), s0 = idx.get(task.start);
+         dist[s0] = 0;
+         const heap = new sim.MinHeap();
+         heap.push(s0, 0);
+         while (heap.size) {
+            const { item: v, priority: dv } = heap.pop();
+            if (dv > dist[v]) continue;
+            for (const [u, len] of adj[v]) {
+               if (dv + len < dist[u]) {
+                  dist[u] = dv + len;
+                  heap.push(u, dist[u]);
+               }
+            }
+         }
+         const differ = [...dist.keys()].filter((i) => !Object.is(dist[i], task.fromStart.dist[i]));
+         const sample = [1, 500, 2000, 4000].map((i) => `${(task.fromStart.dist[i] / world.ppm).toFixed(1)}`);
+         t.log(`explore field at nodes 1, 500, 2000, 4000: ${sample.join(", ")} m from the start`);
+         t.assert(differ.length === 0, `explore field (fromStart) bit-identical to a plain distance-only Dijkstra at all ${pts.length} nodes`, differ.length);
+         const cd = JSON.parse(JSON.stringify(cfg));
+         cd.world.routeBy = "distance";
+         const shortest = new sim.DrivingTask(world, cd);
+         t.assert(shortest.start === task.start && shortest.fromStart.dist.every((v, i) => Object.is(v, task.fromStart.dist[i])), "…and the same whichever way the legs are routed");
+
+         // Fastest is never slower, shortest never longer.
+         sim.setSeed(21);
+         const rnd = sim.eval("Math.random"), fastest = new sim.DrivingTask(world, cfg);
+         let sound = 0, longer = 0;
+         for (let k = 0; k < 40; k++) {
+            const p = pts[Math.floor(rnd() * pts.length)], q = pts[Math.floor(rnd() * pts.length)];
+            for (const tk of [fastest, shortest]) {
+               tk.setStart(p);
+               tk.setGoal(q);
+            }
+            const f = fastest.legs[0], s = shortest.legs[0];
+            if (f.seconds <= s.seconds + 1e-9 && s.px <= f.px + 1e-9) sound++;
+            if (f.px > s.px + world.ppm) longer++;
+         }
+         t.assert(sound === 40 && longer > 0, "on 40 random Kadawatha trips the fastest leg is never slower and the shortest never longer", `${sound}/40, ${longer} fastest longer`);
+         // A trip the A1 (trunk) makes faster: west of the junction to the east.
+         const on = (tk) => {
+            const path = tk.routeAhead(tk.startPose), m = {};
+            for (let i = 1; i < path.length; i++) {
+               const seg = tk.route.nearestSegment({ x: (path[i].x + path[i - 1].x) / 2, y: (path[i].y + path[i - 1].y) / 2 }).seg;
+               m[seg.highway] = (m[seg.highway] || 0) + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y) / world.ppm;
+            }
+            return m;
+         };
+         for (const tk of [fastest, shortest]) {
+            tk.setStart(mapData.project(6.98915, 79.94154));
+            tk.setGoal(mapData.project(6.99547, 79.95701));
+         }
+         const [f, s] = [fastest, shortest].map((tk) => ({ km: tk.legs[0].px / world.ppm / 1000, min: tk.legs[0].seconds / 60, trunkM: on(tk).trunk || 0 }));
+         t.log(`A1 trip: fastest ${f.km.toFixed(2)} km, ${f.min.toFixed(1)} min (${f.trunkM.toFixed(0)} m on the A1); shortest ${s.km.toFixed(2)} km, ${s.min.toFixed(1)} min (${s.trunkM.toFixed(0)} m on it)`);
+         t.assert(f.trunkM > 1000 && s.trunkM < 100 && f.min < 0.8 * s.min && f.km > s.km, "on Kadawatha the fastest route takes the A1 and saves over 20 % of the time; the shortest keeps to side roads");
+      }
+
+      // --- expressway detours (planExpressway) -------------------------------------
+      // An expressway along 7°N, both carriageways one-way, with interchange A at 79.95°E (on eastbound,
+      // off westbound) and B at 80.15°E (off eastbound, on westbound); the ramps' far ends meet local roads.
+      {
+         const nodes = [];
+         const node = (id, lat, lon) => nodes.push(id, lat, lon);
+         [79.9, 79.95, 80.05, 80.15, 80.2].forEach((lon, i) => node(1 + i, 7, lon)); // eastbound 1 → 5
+         [80.2, 80.15, 80.05, 79.95, 79.9].forEach((lon, i) => node(11 + i, 6.9995, lon)); // westbound 11 → 15
+         node(21, 7.01, 79.95); node(22, 7.01, 79.951); node(31, 6.99, 80.15); node(32, 6.99, 80.151);
+         const way = (id, highway, ids, tags = {}) => ({ id, tags: { highway, ...tags }, nodes: ids });
+         const skeleton = { nodes, ways: [way(1, "motorway", [1, 2, 3, 4, 5]), way(2, "motorway", [11, 12, 13, 14, 15]), way(3, "motorway_link", [21, 2]), way(4, "motorway_link", [14, 22]), way(5, "motorway_link", [4, 31]), way(6, "motorway_link", [32, 12])] };
+         const at = (p) => `${p.lat},${p.lon}`;
+         const east = sim.planExpressway(skeleton, { lat: 7.02, lon: 79.95 }, { lat: 6.98, lon: 80.15 });
+         t.assert(east && at(east.entry) === "7.01,79.95" && at(east.exit) === "6.99,80.15" && east.path.length === 5, "a 22 km trip between the interchanges gets on at A's on-ramp and off at B's off-ramp", east && `${at(east.entry)} → ${at(east.exit)}, ${east.path.length} nodes`);
+         t.log(east ? `expressway trip: ${(east.seconds / 60).toFixed(1)} min against ${(east.directSeconds / 60).toFixed(1)} min straight on local roads` : "no plan");
+         const west = sim.planExpressway(skeleton, { lat: 6.98, lon: 80.15 }, { lat: 7.02, lon: 79.95 });
+         t.assert(west && at(west.entry) === "6.99,80.151" && at(west.exit) === "7.01,79.951", "the way back uses the other carriageway's ramps (one-way respected)", west && `${at(west.entry)} → ${at(west.exit)}`);
+         t.assert(sim.planExpressway(skeleton, { lat: 7.03, lon: 80.0 }, { lat: 7.03, lon: 80.03 }) === null, "a 3 km trip 5 km from the interchanges goes direct");
+         // A trunk road can be joined anywhere: one at 7.05°N, short of reaching the expressway.
+         [79.95, 80.0, 80.05, 80.1].forEach((lon, i) => node(41 + i, 7.05, lon));
+         skeleton.ways.push(way(7, "trunk", [41, 42, 43, 44]));
+         const trunk = sim.planExpressway(skeleton, { lat: 7.055, lon: 79.95 }, { lat: 7.055, lon: 80.1 });
+         t.assert(trunk && at(trunk.entry) === "7.05,79.95" && at(trunk.exit) === "7.05,80.1", "along a trunk road a trip gets on and off at the trunk nodes nearest its ends", trunk && `${at(trunk.entry)} → ${at(trunk.exit)}`);
+      }
+
+      // The skeleton download: one request over the trip and a margin, snapped to map squares, cached.
+      {
+         const O = sim.OsmImporter, queries = [];
+         sim.set("fetch", async (url, opts) => {
+            queries.push(decodeURIComponent(String(opts.body).slice("data=".length)));
+            const elements = [{ type: "node", id: 1, lat: 7.0, lon: 80.0 }, { type: "node", id: 2, lat: 7.0, lon: 80.01 }, { type: "way", id: 9, nodes: [1, 2], tags: { highway: "motorway", ref: "E02" } }];
+            return { ok: true, json: async () => ({ elements }) };
+         });
+         const trip = [{ lat: 7.0021, lon: 79.9517 }, { lat: 6.841, lon: 79.965 }];
+         const sk = await O.fetchSkeleton(trip, { marginM: 5000 });
+         const box = /\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)/.exec(queries[0] || "");
+         const [s, w, n, e] = box ? box.slice(1).map(Number) : [];
+         const covers = box && s <= 6.841 - 5000 / 110574 && n >= 7.0021 + 5000 / 110574 && w <= 79.9517 - 0.045 && e >= 79.965 + 0.045;
+         const snapped = box && [s, w, n, e].every((v) => Math.abs(v / O.TILE_DEG - Math.round(v / O.TILE_DEG)) < 1e-6);
+         t.assert(/motorway\|motorway_link\|trunk\|trunk_link/.test(queries[0]) && !/primary|residential|building/.test(queries[0]) && covers && snapped, "one request for motorway, trunk and link ways over the trip and 5 km around it, snapped to map squares", box && box[0]);
+         t.assert(sk.ways.length === 1 && sk.ways[0].tags.highway === "motorway", "…parsed into a compact extract");
+         await O.fetchSkeleton([{ lat: 7.0025, lon: 79.952 }, { lat: 6.8415, lon: 79.9655 }], { marginM: 5000 });
+         t.assert(queries.length === 1, "a trip over the same squares comes from the cache", queries.length);
+      }
+
       // --- inputs & actuators -------------------------------------------
       t.assert(task.inputSize() === 5, "default input = 5 LiDAR beams (Milestone 1)");
       const { vehicle } = task.makeAgent();
@@ -351,6 +508,11 @@ module.exports = {
         const total = legs.reduce((s, l) => s + l.px, 0);
         t.assert(legs.length === 3 && trip.stops.length === 2 && legs.map((l) => l.name).join() === "Stop 1,Stop 2,Destination", "two stops make three legs, named in order");
         t.assert(legs.every((l, k) => l.px > 0 && l.before === (k ? legs[k - 1].before + legs[k - 1].px : 0)), "each leg starts where the ones before end");
+        // Leg fields share the explore field's indexes, never its results or each other's.
+        const arrays = [trip.fromStart, ...legs.map((l) => l.field)].flatMap((f) => [f.dist, f.time, f.prev]);
+        const stop1 = trip.fromStart.pointIndex.get(legs[0].target);
+        t.assert(new Set(arrays.map((x) => x.buffer)).size === arrays.length && legs[0].field.dist[stop1] === 0 && legs[1].field.dist[stop1] > 0 && legs[0].field.by === "time",
+          "each leg's field has its own dist, time and prev arrays, none shared with another leg or the explore field");
         t.approx(total / direct, 1, 1e-9, "stops on the route: the legs add up to the direct route");
         t.log(`route with 2 stops: legs ${legs.map((l) => (l.px / ppm).toFixed(0)).join(" + ")} m`);
 

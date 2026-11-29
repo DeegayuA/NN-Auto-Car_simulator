@@ -3225,9 +3225,13 @@ act(s) {
       "separate levels and speed limits enforced. A seeded headless harness that runs the " +
       "application's own sources trains every controller from scratch and evaluates it on " +
       `${nTest} held-out start poses. A tuned three-parameter reactive heuristic drives ` +
-      `${m0(mu4(A.fsm))} along the road network, against at most ${m0(mu4(bestLearned))} for any ` +
-      "learned controller; for the Milestone 1 genetic algorithm against the heuristic, the " +
-      `Holm-adjusted p is ${fp(rouFsm.pHolm)} and Cliff's delta ${sg(rouFsm.d)}. The genetic algorithm ` +
+      `${m0(mu4(A.fsm))} along the road network, against at most ${m0(mu4(bestLearned))} for the ` +
+      "learned controllers of the original protocol; for the Milestone 1 genetic algorithm against the heuristic, the " +
+      `Holm-adjusted p is ${fp(rouFsm.pHolm)} and Cliff's delta ${sg(rouFsm.d)}. ` +
+      (V4.summary["GA-G (improved)"]
+        ? `A generalisation-aware variant added at the technical checkpoint (random training starts kept away from the held-out poses, three starts per genome and a champion chosen on validation poses) reaches ${m0(V4.summary["GA-G (improved)"].progress.mean)}, level with the heuristic. `
+        : "") +
+      "The genetic algorithm " +
       "with roulette selection, uniform crossover and Gaussian mutation, two alternative operators, " +
       "DAgger and a DAgger-then-evolution hybrid are statistically indistinguishable " +
       `(${m0(tiedLo)} to ${m0(tiedHi)}), while Double DQN reaches ${m0(mu4(A.dqn))} and stops in ` +

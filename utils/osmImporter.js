@@ -979,6 +979,22 @@ const OsmImporter = (() => {
       return { ...compact, ...meta, nodes, ways };
    }
 
+   /** fetchCompact, waiting and trying again (twice) when no server answers: the public servers limit requests per user. */
+   async function fetchRetry(place, query, { signal, onStatus } = {}) {
+      for (let attempt = 0; ; attempt++) {
+         try {
+            return await fetchCompact(place, { signal, query });
+         } catch (err) {
+            if (signal?.aborted || attempt >= 2) throw err;
+            onStatus?.("OpenStreetMap is busy, retrying in a few seconds…");
+            await new Promise((r) => {
+               setTimeout(r, 8000 * (attempt + 1));
+               signal?.addEventListener("abort", r, { once: true }); // the next attempt then stops at once
+            });
+         }
+      }
+   }
+
    /**
     * Extracts for the given squares at one level, from the cache where
     * possible; the rest is downloaded TILE_BATCH squares per request and cached.
@@ -1003,20 +1019,7 @@ const OsmImporter = (() => {
          const boxes = batch.map(tileBox);
          const mid = boxes[0];
          const place = { id: "tiles", name, lat: (mid.s + mid.n) / 2, lon: (mid.w + mid.e) / 2, radiusM: 1, includeService };
-         // The public servers limit requests per user: on failure wait and try again.
-         let all = null;
-         for (let attempt = 0; !all; attempt++) {
-            try {
-               all = await fetchCompact(place, { signal, query: tileQuery(boxes, level, includeService) });
-            } catch (err) {
-               if (signal?.aborted || attempt >= 2) throw err;
-               onStatus?.("OpenStreetMap is busy, retrying in a few seconds…");
-               await new Promise((r) => {
-                  setTimeout(r, 8000 * (attempt + 1));
-                  signal?.addEventListener("abort", r, { once: true }); // the next attempt then stops at once
-               });
-            }
-         }
+         const all = await fetchRetry(place, tileQuery(boxes, level, includeService), { signal, onStatus });
          const coords = new Map();
          for (let j = 0; j + 2 < all.nodes.length; j += 3) coords.set(all.nodes[j], j);
          for (let k = 0; k < batch.length; k++) {
@@ -1028,6 +1031,42 @@ const OsmImporter = (() => {
          }
       }
       return out;
+   }
+
+   // ---- expressway skeleton ---------------------------------------------------
+   //
+   // Directions load main roads only near the straight line of each leg, so an
+   // expressway a few kilometres to the side never loaded. Before a trip loads,
+   // one light request gets just the motorway and trunk ways (and their links)
+   // over the whole trip, for planExpressway to judge a detour over them.
+
+   const SKELETON_ROADS = ["motorway", "motorway_link", "trunk", "trunk_link"];
+
+   /**
+    * Motorway, trunk and link ways over the box around `points` ({lat, lon}),
+    * marginM wider on every side and snapped out to whole map squares (the
+    * cache key), from the cache or one Overpass request.
+    * @returns {Promise<object>} compact extract
+    */
+   async function fetchSkeleton(points, { marginM = 5000, signal, onStatus } = {}) {
+      const lats = points.map((p) => +p.lat), lons = points.map((p) => +p.lon);
+      const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+      const padLat = marginM / M_PER_DEG_LAT, padLon = marginM / (Math.cos((midLat * Math.PI) / 180) * M_PER_DEG_LON);
+      const t0 = tileOf(Math.min(...lats) - padLat, Math.min(...lons) - padLon), t1 = tileOf(Math.max(...lats) + padLat, Math.max(...lons) + padLon);
+      const key = `skeleton:${t0.ix}:${t0.iy}:${t1.ix}:${t1.iy}`;
+      const cached = await pieceGet(key);
+      if (cached) return cached;
+      const box = { s: t0.iy * TILE_DEG, w: t0.ix * TILE_DEG, n: (t1.iy + 1) * TILE_DEG, e: (t1.ix + 1) * TILE_DEG };
+      const center = { lat: (box.s + box.n) / 2, lon: (box.w + box.e) / 2 };
+      const place = { id: key, name: "Expressways", ...center, radiusM: distanceM(center, { lat: box.n, lon: box.e }) };
+      const query = `[out:json][timeout:90];\nway["highway"~"^(${SKELETON_ROADS.join("|")})$"](${box.s},${box.w},${box.n},${box.e});\nout body;\n>;\nout skel qt;`;
+      onStatus?.("Looking for expressways on the way…");
+      // Optional: one attempt with a short deadline, so a busy server never holds up the trip.
+      const deadline = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : null; // absent in the headless sandbox
+      const both = deadline && signal && AbortSignal.any ? AbortSignal.any([deadline, signal]) : deadline || signal;
+      const compact = await fetchCompact(place, { signal: both, query });
+      await piecePut(key, compact);
+      return compact;
    }
 
    /** ISO country codes that drive on the left (Sri Lanka, UK, India, Japan, …). */
@@ -1042,6 +1081,7 @@ const OsmImporter = (() => {
       tileBox,
       tilesAlong,
       fetchTiles,
+      fetchSkeleton,
       roadKm,
       distanceM,
       OVERPASS_ENDPOINTS: [

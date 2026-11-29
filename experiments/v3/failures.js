@@ -22,7 +22,7 @@ const path = require("path");
 const H = require("./harness");
 const { mulberry32 } = require("../harness/rng");
 
-const RESULTS = path.join(__dirname, "..", "results_v3");
+const RESULTS = process.env.RESULTS_V3 || path.join(__dirname, "..", "results_v3"); // RESULTS_V3: another result folder
 const STEP_M = 5; // spacing of the base-rate points along each road
 const RADII_M = [15, 30]; // "at a junction": within 1.5 and 3 road widths of its centre
 const ITER = 2000;
@@ -160,4 +160,4 @@ for (const [arm, e] of Object.entries(out)) {
   const w = e.junction.within[15];
   console.log(`  ${arm.padEnd(30)} ${String(e.collisions).padStart(4)} crashes; within 15 m ${(100 * w.share).toFixed(0)}% [${(100 * w.lo).toFixed(0)}, ${(100 * w.hi).toFixed(0)}], RR ${w.relativeRisk} [${w.rrLo}, ${w.rrHi}]`);
 }
-console.log(`wrote experiments/results_v3/v10_failures.json in ${result.meta.wallSeconds} s`);
+console.log(`wrote ${path.relative(process.cwd(), path.join(RESULTS, "v10_failures.json"))} in ${result.meta.wallSeconds} s`);
