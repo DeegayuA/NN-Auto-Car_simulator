@@ -10,12 +10,17 @@
  *   V4  held-out comparison of every champion and baseline on the test poses
  *   V5  ablations: hidden layers, activation, mutation σ, beams
  *   V6  route following on 2–3 km destination routes
+ *   V7  generalisation-aware GA: a new start every generation away from the
+ *       held-out poses, k starts per genome, validation-based champion selection
+ *   V9  cross-city transfer: the Kadawatha champions and baselines on Colombo Fort
  *
  * Usage
- *   node experiments/v3/run.js                    # V0–V6 (V4 reads V1–V3)
+ *   node experiments/v3/run.js                    # V0–V7, V9 (V4 and V9 read V1–V3 and V7)
  *   node experiments/v3/run.js --smoke            # tiny settings, results in the OS temp dir
  *   node experiments/v3/run.js --only=V2,V5 --jobs=4
  *   node experiments/v3/run.js --manifest         # rebuild run_manifest.json only
+ *
+ * A smoke run reads the stored full results of the experiments it does not run.
  *
  * Training runs fork this file once per seed (a fresh simulator context
  * seeded by the job alone), so results do not depend on --jobs or order.
@@ -25,7 +30,7 @@ const os = require("os");
 const path = require("path");
 const { fork, execSync } = require("child_process");
 const H = require("./harness");
-const { describe } = require("../harness/stats");
+const { describe, wilcoxonSignedRank, pairedBootstrapMeanDiff } = require("../harness/stats");
 
 const args = process.argv.slice(2);
 const SMOKE = args.includes("--smoke");
@@ -36,6 +41,12 @@ const OUT = SMOKE ? path.join(os.tmpdir(), "nnac-v3-smoke") : path.join(__dirnam
 /* ------------------------------------------------------------------ *
  * Configuration — every number quoted in the report comes from here.
  * ------------------------------------------------------------------ */
+const GA_G = "GA-G (improved)"; // V7's proposed method, DR+K3+VS
+// The FSM/PID settings the app shipped when V1-V4 ran on 4 Oct 2026. The app's
+// defaults became the tuned values afterwards (core/config.js), so the "app
+// defaults" arms and the DAgger teacher name these values instead of reading
+// cfg.baseline, which keeps a re-run identical to the stored results.
+const V21_BASELINE = { fsmBlock: 0.35, fsmBrake: 0.75, fsmAsymmetry: 0.25, pidKp: 0.8, pidDeadband: 0.15, pidBrake: 0.95 };
 const FULL = {
   masterSeed: 2026,
   poses: { nVal: 20, nTest: 40, seed: 2026 ^ 0x5eed },
@@ -54,6 +65,17 @@ const FULL = {
     seeds: [31, 32], generations: 45, snapshotGeneration: 10, validateFrom: 20,
     validation: { n: 20, seed: 7777, minKm: 1.5, maxKm: 3 },
     test: { n: 30, seed: 9001, minKm: 2, maxKm: 3 },
+  },
+  generalisation: {
+    seeds: [11, 22, 33, 44, 55], population: 100, generations: 30, excludeM: 250, vsEvery: 5, vsTop: 5,
+    arms: [
+      { id: "DR", name: "GA DR", k: 1, vs: false },
+      { id: "DR+VS", name: "GA DR+VS", k: 1, vs: true },
+      { id: "DR+K3", name: "GA DR+K3", k: 3, vs: false },
+      { id: "DR+K3+VS", name: GA_G, k: 3, vs: true },
+      { id: "DR+VS 90g", name: "GA DR+VS 90g", k: 1, vs: true, generations: 90 }, // DR+K3's car-episodes
+    ],
+    determinism: { arm: "DR+K3+VS", seed: 11, generations: 3 },
   },
   jobs: 4,
   trims: [
@@ -79,6 +101,7 @@ const SMOKE_CFG = {
   dqn: { seeds: [11], frames: 3000, warmup: 500 },
   ablation: { seeds: [11], population: 12, generations: 2 },
   route: { ...FULL.route, seeds: [31], generations: 4, snapshotGeneration: 2, validateFrom: 4, population: 12, validation: { ...FULL.route.validation, n: 3 }, test: { ...FULL.route.test, n: 3 } },
+  generalisation: { ...FULL.generalisation, seeds: [11], population: 12, generations: 3, vsEvery: 2, arms: FULL.generalisation.arms.map((a) => (a.generations ? { ...a, generations: 9 } : a)) },
   trims: [],
 };
 const CONFIG = SMOKE ? SMOKE_CFG : FULL;
@@ -90,6 +113,9 @@ function routeConfig(cfg) {
   Object.assign(cfg.sensors, { guidance: "route", speed: true });
   cfg.net.activation = "tanh";
   Object.assign(cfg.evo, { adaptive: false, mutationRate: 0.05, mutationSigma: 0.2, eliteCount: 5 });
+  // The V6 routes of 4 Oct 2026 were the shortest by distance; the app now routes by travel time.
+  // A core/config.js without the key routes by distance anyway, and ignores it.
+  cfg.world.routeBy = "distance";
 }
 
 const r2 = (x) => (Number.isFinite(x) ? +x.toFixed(2) : x);
@@ -103,8 +129,9 @@ const netJson = (net) => JSON.parse(JSON.stringify(net.toJSON()));
  * Step an EvolutionTrainer through `generations` generations, recording per
  * generation: best and mean fitness, termination shares, the number of
  * distinct fitness values (0.01 m) and the median run length.
+ * `onGeneration` gets the cars of each generation once it has ended.
  */
-function evolve(tr, generations) {
+function evolve(tr, generations, onGeneration = () => {}) {
   const history = [];
   for (let gen = tr.generation; gen <= generations; gen++) {
     let agents = tr.agents;
@@ -122,6 +149,7 @@ function evolve(tr, generations) {
       distinct: new Set(fits.map((f) => f.toFixed(2))).size,
       medianSeconds: r2(frames[frames.length >> 1] / 60), sigmaNext: +tr.sigma.toFixed(4),
     });
+    onGeneration(agents);
   }
   return history;
 }
@@ -160,6 +188,7 @@ const JOBS = {
   /** DAgger with the default teacher (the FSM with the app's baseline settings). */
   dagger({ seed, iterations, samplesPerIter, valPoses }) {
     const { sim, cfg, task } = H.makeEnv(seed, (c) => {
+      Object.assign(c.baseline, V21_BASELINE); // the teacher as run on 4 Oct 2026
       if (iterations) c.il.iterations = iterations;
       if (samplesPerIter) c.il.samplesPerIter = samplesPerIter;
     });
@@ -185,6 +214,7 @@ const JOBS = {
   /** DAgger pre-training, then evolution seeded with the student (as tools/pretrain.js hybrid). */
   hybrid({ seed, generations, iterations, samplesPerIter, valPoses }) {
     const { sim, cfg, task } = H.makeEnv(seed, (c) => {
+      Object.assign(c.baseline, V21_BASELINE);
       if (iterations) c.il.iterations = iterations;
       if (samplesPerIter) c.il.samplesPerIter = samplesPerIter;
     });
@@ -274,14 +304,102 @@ const JOBS = {
   },
 
   /**
-   * Evaluate arms on poses (explore task) or routes (destination task).
+   * V7: neuroevolution (roulette, Milestone 1 operators, σ fixed) with a new start every
+   * generation (goalMode random on the explore task), drawn from DrivingTask's start pool
+   * without the nodes within excludeM of a validation or test pose.
+   *   arm.k > 1  every genome also drives k - 1 more starts per generation, drawn from the same
+   *              pool with a generator of this job's own; fitness is the mean progress.
+   *   arm.vs     every vsEvery generations and at the last, the vsTop genomes with the highest
+   *              training fitness drive the validation poses; the best mean progress (then fewer
+   *              collisions, then the earliest) is the champion, and EvolutionTrainer.bestNet
+   *              is kept for reference.
+   */
+  generalise({ arm, seed, population, generations, vsEvery, vsTop, excludeM, valPoses, testPoses }) {
+    const { sim, cfg, task, world } = H.makeEnv(seed, (c) => {
+      Object.assign(c.evo, { population, selection: "roulette", eliteCount: 2, adaptive: false });
+      c.episode.goalMode = "random";
+    });
+    const { pool, before, after } = H.excludeFromStartPool(task, [...valPoses, ...testPoses], excludeM);
+    sim.setSeed(seed); // building the pool drew a start; restarted, the first population is V2's for this seed
+    // Validation and the extra starts drive on a second task over the same roads, with a cfg of its
+    // own (runEpisode sets its time limit). Driving draws no random numbers, so the trainer's random
+    // stream is untouched: validation alone leaves the whole training run as it would be without it.
+    const ev = { sim, task: new sim.DrivingTask(world, JSON.parse(JSON.stringify(cfg))) };
+    const tr = new sim.EvolutionTrainer(task, cfg, {});
+    let extra = []; // this generation's extra starts
+    if (arm.k > 1) {
+      const fitness = tr.fitness, memo = new WeakMap(), rand = H.mulberry32(seed ^ 0x7a11);
+      const drive = (net) => {
+        const ag = ev.task.makeAgent(ev.task.spawn("start"));
+        for (let f = 0; !sim.stepAgent(ev.task, ag, f, (a, x) => sim.driveWithActuatorNet(a.vehicle, net, x)); f++);
+        return ag;
+      };
+      // The trainer asks for every car's fitness when a generation ends (evolution.js:94); evolve()
+      // and the validation ask again, so the first call scores the whole generation, once.
+      tr.fitness = function (ag) {
+        if (!memo.has(ag)) {
+          extra = Array.from({ length: arm.k - 1 }, () => H.drawStart(ev.task, pool, rand));
+          const sum = new Map(this.agents.map((a) => [a, fitness.call(this, a)]));
+          ev.task.cfg.episode.maxSeconds = H.TRAIN_SECONDS;
+          for (const p of extra) {
+            ev.task.setStart(p);
+            for (const a of this.agents) sum.set(a, sum.get(a) + fitness.call(this, drive(a.net)));
+          }
+          for (const [a, s] of sum) memo.set(a, s / arm.k);
+        }
+        return memo.get(ag);
+      };
+    }
+    const validate = (net) => {
+      const val = valPoses.map((p) => ({ pose: p.id, ...H.runFromPose(ev, p, (a, x) => sim.driveWithNet(a.vehicle, net, x)) }));
+      return { val, valMean: r2(describe(val.map((r) => r.progressM)).mean), valCollisions: val.filter((r) => r.collision).length };
+    };
+
+    const used = []; // every start a genome was scored from, for the audit
+    const history = [], checks = [];
+    let best = null;
+    tr.start();
+    for (let gen = 1; gen <= generations; gen++) {
+      const start = { x: task.start.x, y: task.start.y, heading: +task.startPose.heading.toFixed(4) };
+      let agents = null;
+      const [h] = evolve(tr, gen, (a) => (agents = a));
+      used.push(start, ...extra);
+      history.push({ ...h, start, ...(arm.k > 1 && { extraStarts: extra.map((p) => ({ x: p.x, y: p.y })) }) });
+      if (!arm.vs || (gen % vsEvery && gen !== generations)) continue;
+      // The finished generation's nets are intact: reproduction copies its parents.
+      const top = agents.map((a) => ({ net: a.net, fitness: tr.fitness(a) })).sort((a, b) => b.fitness - a.fitness).slice(0, vsTop);
+      checks.push({
+        gen,
+        candidates: top.map((c, i) => {
+          const v = validate(c.net);
+          const row = { rank: i + 1, fitness: r2(c.fitness), valMean: v.valMean, valCollisions: v.valCollisions };
+          if (!best || v.valMean > best.valMean || (v.valMean === best.valMean && v.valCollisions < best.valCollisions)) best = { gen, ...row, val: v.val, net: netJson(c.net) };
+          return row;
+        }),
+      });
+    }
+    const ref = validate(tr.bestNet);
+    const champ = arm.vs ? best : { ...ref, net: netJson(tr.bestNet) };
+    const nearest = (held) => +(Math.min(...used.map((s) => Math.min(...held.map((p) => Math.hypot(s.x - p.x, s.y - p.y))))) / task.ppm).toFixed(1);
+    return {
+      seed, arm: arm.id, generations, parameters: tr.bestNet.paramCount(), bestFitness: r2(tr.bestFitness), history,
+      champion: champ.net, valMean: champ.valMean, valCollisions: champ.valCollisions, val: champ.val,
+      ...(arm.vs && { selected: { gen: best.gen, rank: best.rank, fitness: best.fitness }, checks, bestNet: { net: netJson(tr.bestNet), valMean: ref.valMean, valCollisions: ref.valCollisions } }),
+      pool: { before, after },
+      audit: { starts: used.length, nearestTestM: nearest(testPoses), nearestValM: nearest(valPoses) },
+    };
+  },
+
+  /**
+   * Evaluate arms on poses (explore task) or routes (destination task), on
+   * `map` (a bundle id; Kadawatha by default).
    * arms: [{ arm, seed, spec }]; returns one record per arm and pose/route.
    */
-  eval({ arms, poses, routes, overrides = {}, route = false }) {
+  eval({ arms, poses, routes, overrides = {}, route = false, map }) {
     const env = H.makeEnv(CONFIG.masterSeed, (cfg, sim) => {
       if (route) routeConfig(cfg);
       H.applyOverrides(sim, cfg, overrides);
-    });
+    }, map);
     const out = [];
     for (const a of arms) {
       const drive = H.makeDriver(env, a.spec);
@@ -340,8 +458,12 @@ function writeJson(name, obj) {
   console.log(`  -> ${file}`);
 }
 
-function readJson(name) {
-  return JSON.parse(fs.readFileSync(path.join(OUT, name), "utf8"));
+/** An experiment's results; a smoke run falls back to the stored full results (read only). `optional`: null when absent. */
+function readJson(name, optional = false) {
+  let file = path.join(OUT, name);
+  if (SMOKE && !fs.existsSync(file)) file = path.join(__dirname, "..", "results_v3", name);
+  if (optional && !fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
 /** Pose-wise means over seeds: one value per (arm, pose). */
@@ -374,6 +496,47 @@ function pairwise(means) {
   return rows;
 }
 
+/** The pre-registered family of V4 and V9: the proposed GA against the Milestone 1 GA and the best baseline. */
+const PRIMARY = [[GA_G, "GA roulette (Milestone 1)"], [GA_G, "FSM (tuned)"]];
+
+/**
+ * Pairs of arms driven on the same poses: Wilcoxon signed-rank on the per-pose
+ * differences of the pose means (Holm over the family), a paired bootstrap 95 %
+ * CI of the mean difference, Cliff's delta, and Mann–Whitney U as in the
+ * all-pairs table. Null without the first arm of the family.
+ */
+function primaryTests(means, salt, pairs = PRIMARY) {
+  if (!means[pairs[0][0]]) return null;
+  const rows = pairs.filter(([a, b]) => means[a] && means[b]).map(([a, b], k) => ({
+    ...H.compare(a, means[a], b, means[b]),
+    wilcoxon: wilcoxonSignedRank(means[a].map((x, i) => x - means[b][i])),
+    meanDiff: pairedBootstrapMeanDiff(means[a], means[b], CONFIG.bootstrapIterations, H.mulberry32(CONFIG.masterSeed ^ salt ^ k)),
+  }));
+  const adj = H.holm(rows.map((r) => r.wilcoxon.p));
+  rows.forEach((r, k) => (r.wilcoxon.pHolm = adj[k]));
+  return rows;
+}
+
+/** Spread across training seeds: each seed's mean over the poses, for arms with several seeds. */
+function addPerSeedMeans(summary, records) {
+  for (const arm of Object.keys(summary)) {
+    const seeds = [...new Set(records.filter((r) => r.arm === arm).map((r) => r.seed))];
+    if (seeds.length > 1) summary[arm].perSeedMeans = seeds.map((s) => ({ seed: s, mean: r2(describe(records.filter((r) => r.arm === arm && r.seed === s).map((r) => r.progressM)).mean) }));
+  }
+}
+
+/** Segments and km for each value of a segment property. */
+function roadTally(g, ppm, key) {
+  const out = {};
+  for (const s of g.segments) {
+    const t = (out[s[key]] ||= { segments: 0, km: 0 });
+    t.segments++;
+    t.km += Math.hypot(s.p2.x - s.p1.x, s.p2.y - s.p1.y) / ppm / 1000;
+  }
+  for (const t of Object.values(out)) t.km = +t.km.toFixed(3);
+  return out;
+}
+
 /** Wall clock and this process's CPU at the start of an experiment. */
 const clock = () => ({ wall: Date.now(), cpu: process.cpuUsage() });
 
@@ -392,16 +555,6 @@ async function V0() {
   const g = world.graph, ppm = task.ppm;
   const km = (px) => px / ppm / 1000;
   const len = (s) => Math.hypot(s.p2.x - s.p1.x, s.p2.y - s.p1.y);
-  const tally = (key) => {
-    const out = {};
-    for (const s of g.segments) {
-      const t = (out[s[key]] ||= { segments: 0, km: 0 });
-      t.segments++;
-      t.km += km(len(s));
-    }
-    for (const t of Object.values(out)) t.km = +t.km.toFixed(3);
-    return out;
-  };
   const oneWay = g.segments.filter((s) => s.oneWay);
   const { degree } = H.nodeInfo(g);
   const degreeHistogram = {};
@@ -423,7 +576,7 @@ async function V0() {
     fetchedAt: world.mapData.meta.fetchedAt, pixelsPerMeter: ppm,
     nodes: g.points.length, segments: g.segments.length, roadKm: +g.segments.reduce((s, x) => s + km(len(x)), 0).toFixed(2),
     ways: new Set(g.segments.map((s) => s.wayId)).size, namedRoads: new Set(g.segments.filter((s) => s.name).map((s) => s.name)).size,
-    byClass: tally("highway"), bySpeedLimitKmh: tally("speedLimitKmh"),
+    byClass: roadTally(g, ppm, "highway"), bySpeedLimitKmh: roadTally(g, ppm, "speedLimitKmh"),
     speedTaggedSegments: g.segments.filter((s) => s.speedTagged).length,
     links: g.segments.filter((s) => s.link).length,
     oneWay: { segments: oneWay.length, km: +oneWay.reduce((s, x) => s + km(len(x)), 0).toFixed(3) },
@@ -474,7 +627,7 @@ async function V1() {
   const fsmGrid = score("fsm", fsm), pidGrid = score("pid", pid);
   const best = (rows) => rows.reduce((a, x) => (x.valMean > a.valMean ? x : a)); // first on ties
   const app = (rows, cfgKeys) => rows.find((r) => Object.entries(r.params).every(([k, v]) => v === cfgKeys[k])) || null;
-  const defaults = H.makeEnv(CONFIG.masterSeed).cfg.baseline;
+  const defaults = V21_BASELINE;
   const tuned = { fsm: best(fsmGrid), pid: best(pidGrid) };
   const appRows = { fsm: app(fsmGrid, defaults), pid: app(pidGrid, defaults) };
 
@@ -597,7 +750,7 @@ async function V3() {
   const out = {
     meta: meta(t0, cpuSeconds(results), { jobs: results.length }),
     config: {
-      dagger: { seeds: dagger.seeds, il: cfg.il, teacher: "fsm", teacherParams: cfg.baseline },
+      dagger: { seeds: dagger.seeds, il: cfg.il, teacher: "fsm", teacherParams: V21_BASELINE },
       hybrid: { seeds: hybrid.seeds, generations: hybrid.generations, note: "DAgger with the il defaults, then evolution with the evo defaults seeded with the student" },
       dqn: { seeds: dqn.seeds, frames: dqn.frames, rl: cfg.rl },
       trainingSeconds: H.TRAIN_SECONDS, valPoses: val.map((p) => p.id), evalSeconds: H.EVAL_SECONDS,
@@ -617,11 +770,37 @@ async function V3() {
 // --- V4 -------------------------------------------------------------------------
 const OPERATOR_NAMES = { roulette: "GA roulette (Milestone 1)", tournament: "GA tournament", clone: "GA clone-and-mutate (v2.1)" };
 
+/** Fields of a V4 record before the driving-quality measures were added (4 Oct 2026). */
+const RECORD_FIELDS = ["progressM", "cause", "frames", "collision", "travelM", "meanSpeedKmh", "speedRatio", "laneShare"];
+
+/**
+ * How many records and arm summaries of the previous V4 results this run
+ * reproduces exactly: the record fields above, and each arm's progress, its CI
+ * and per-seed means (fields added since are not compared).
+ */
+function reproduction(prev, records, summary) {
+  if (!prev) return null;
+  const key = (r) => `${r.arm}|${r.seed}|${r.pose}`;
+  const now = new Map(records.map((r) => [key(r), r]));
+  const recs = prev.records.filter((r) => now.has(key(r)));
+  const arms = Object.keys(prev.summary).filter((a) => summary[a]);
+  const kept = (s) => JSON.stringify([s.progress, s.progressCI, s.perSeedMeans]);
+  return {
+    previous: prev.meta,
+    records: { compared: recs.length, identical: recs.filter((r) => RECORD_FIELDS.every((k) => now.get(key(r))[k] === r[k])).length },
+    summaries: { compared: arms.length, identical: arms.filter((a) => kept(summary[a]) === kept(prev.summary[a])).length },
+  };
+}
+
 async function V4() {
   console.log("\n[V4] Held-out comparison on the test poses");
   const t0 = clock();
   const test = poses().test;
   const v1 = readJson("v1_baselines.json"), v2 = readJson("v2_ga_operators.json"), v3 = readJson("v3_extensions.json");
+  const v7 = readJson("v7_generalisation.json", true);
+  const prevFile = path.join(OUT, FILES.V4);
+  const prev = fs.existsSync(prevFile) ? JSON.parse(fs.readFileSync(prevFile, "utf8")) : null;
+  const v7Names = Object.fromEntries((v7?.config.arms || []).map((a) => [a.id, a.name]));
   const arms = [
     ...v2.runs.map((r) => ({ arm: OPERATOR_NAMES[r.selection], seed: r.seed, spec: { kind: "net", json: r.champion } })),
     ...v3.dagger.map((r) => ({ arm: "DAgger (FSM teacher)", seed: r.seed, spec: { kind: "net", json: r.champion } })),
@@ -629,29 +808,39 @@ async function V4() {
     ...v3.dqn.map((r) => ({ arm: "Double DQN", seed: r.seed, spec: { kind: "net", json: r.champion } })),
     { arm: "FSM (tuned)", spec: { kind: "fsm", params: v1.tuned.fsm.params } },
     { arm: "PID (tuned)", spec: { kind: "pid", params: v1.tuned.pid.params } },
-    { arm: "FSM (app defaults)", spec: { kind: "fsm", params: {} } },
-    { arm: "PID (app defaults)", spec: { kind: "pid", params: {} } },
+    { arm: "FSM (app defaults)", spec: { kind: "fsm", params: V21_BASELINE } },
+    { arm: "PID (app defaults)", spec: { kind: "pid", params: V21_BASELINE } },
     ...v1.config.randomSeeds.map((seed) => ({ arm: "Random network", seed, spec: { kind: "random", seed } })),
     { arm: "Autopilot (privileged)", spec: { kind: "autopilot" } },
+    // Last, so the arms above keep their order, job chunks and bootstrap streams.
+    ...(v7?.runs || []).map((r) => ({ arm: v7Names[r.arm], seed: r.seed, spec: { kind: "net", json: r.champion } })),
   ];
   const results = await runJobs(chunks(arms, 2).map((a) => ({ kind: "eval", arms: a, poses: test })));
   const records = results.flatMap((r) => r.records);
   const ids = test.map((p) => p.id);
   const means = poseMeans(records, ids);
   const summary = armSummaries(records, means, 0x400);
-  // Spread across training seeds: each seed's mean over the test poses.
-  for (const arm of Object.keys(summary)) {
-    const seeds = [...new Set(records.filter((r) => r.arm === arm).map((r) => r.seed))];
-    if (seeds.length > 1) summary[arm].perSeedMeans = seeds.map((s) => ({ seed: s, mean: r2(describe(records.filter((r) => r.arm === arm && r.seed === s).map((r) => r.progressM)).mean) }));
-  }
+  addPerSeedMeans(summary, records);
+  const comparisons = pairwise(means);
   const out = {
     meta: meta(t0, cpuSeconds(results), { jobs: results.length }),
-    config: { testPoses: ids, maxSeconds: H.EVAL_SECONDS, aggregation: "per arm, the mean over training seeds at each pose; CIs, tests and effect sizes over the 40 pose means", tests: "two-sided Mann–Whitney U (normal approximation, tie-corrected), Holm-adjusted over all pairs; Cliff's delta" },
-    summary, poseMeans: means, comparisons: pairwise(means), records,
+    config: {
+      testPoses: ids, maxSeconds: H.EVAL_SECONDS, aggregation: "per arm, the mean over training seeds at each pose; CIs, tests and effect sizes over the 40 pose means",
+      tests: "two-sided Mann–Whitney U (normal approximation, tie-corrected), Holm-adjusted over all pairs; Cliff's delta",
+      primary: `pre-registered family ${PRIMARY.map(([a, b]) => `${a} vs ${b}`).join("; ")}: two-sided Wilcoxon signed-rank on the per-pose differences of the pose means (normal approximation, tie-corrected), Holm-adjusted over the family; paired bootstrap 95 % CI of the mean difference (A − B); Cliff's delta; Mann–Whitney U for continuity with the all-pairs table`,
+      ...(v7 && { holm: `the V7 arms (from v7_generalisation.json) come after the arms of 4 Oct 2026, which keep their records, means and CIs; the all-pairs Holm family grows from 66 to ${comparisons.length} pairs, so only their pHolm values change` }),
+    },
+    summary, poseMeans: means, comparisons, primary: primaryTests(means, 0x4a0), reproduction: reproduction(prev, records, summary), records,
   };
   for (const [arm, s] of Object.entries(summary)) console.log(`  ${arm.padEnd(28)} ${s.progress.mean.toFixed(0)} m [${s.progressCI.lo.toFixed(0)}, ${s.progressCI.hi.toFixed(0)}], collisions ${(s.collisionRate * 100).toFixed(0)}%`);
+  logPrimary(out.primary);
+  if (out.reproduction) console.log(`  previous results reproduced: records ${out.reproduction.records.identical}/${out.reproduction.records.compared}, summaries ${out.reproduction.summaries.identical}/${out.reproduction.summaries.compared}`);
   writeJson("v4_heldout.json", out);
   return out;
+}
+
+function logPrimary(rows) {
+  for (const r of rows || []) console.log(`  primary ${r.a} − ${r.b}: ${r.meanDiff.mean.toFixed(0)} m [${r.meanDiff.lo.toFixed(0)}, ${r.meanDiff.hi.toFixed(0)}], Wilcoxon p ${r.wilcoxon.p.toPrecision(3)} (Holm ${r.wilcoxon.pHolm.toPrecision(3)}), Cliff's δ ${r.cliffsDelta.delta.toFixed(2)}`);
 }
 
 // --- V5 -------------------------------------------------------------------------
@@ -753,10 +942,144 @@ async function V6() {
   return out;
 }
 
+// --- V7 -------------------------------------------------------------------------
+async function V7() {
+  console.log("\n[V7] Generalisation-aware GA");
+  const t0 = clock();
+  const g = CONFIG.generalisation;
+  const { val, test } = poses();
+  const job = (arm, seed, generations, extra = {}) => ({
+    kind: "generalise", arm, seed, generations, population: g.population, vsEvery: g.vsEvery, vsTop: g.vsTop,
+    excludeM: g.excludeM, valPoses: val, testPoses: test, ...extra,
+  });
+  const jobs = g.arms.flatMap((arm) => g.seeds.map((seed) => job(arm, seed, arm.generations ?? g.generations)));
+  const d = g.determinism;
+  const detArm = g.arms.find((a) => a.id === d.arm);
+  jobs.push(job(detArm, d.seed, d.generations, { repeat: 1 }), job(detArm, d.seed, d.generations, { repeat: 2 }));
+  const results = await runJobs(jobs);
+  const runs = results.filter((r, i) => !jobs[i].repeat);
+  const [rep1, rep2] = results.filter((r, i) => jobs[i].repeat);
+  const run = (id, seed) => runs.find((r) => r.arm === id && r.seed === seed);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const main = run(d.arm, d.seed);
+  const determinism = {
+    arm: d.arm, seed: d.seed, generations: d.generations,
+    identicalHistory: same(rep1.history, rep2.history), identicalChecks: same(rep1.checks, rep2.checks), identicalChampion: same(rep1.champion, rep2.champion),
+    mainRunPrefixIdentical: main ? same(main.history.slice(0, d.generations), rep1.history) : null,
+  };
+  // Validation selection only picks which genome is exported: a VS arm must train exactly as its twin without it.
+  const selectionOnly = {};
+  for (const a of g.arms.filter((x) => x.vs)) {
+    const twin = g.arms.find((b) => !b.vs && b.k === a.k && b.generations === a.generations);
+    if (twin) selectionOnly[`${a.id} vs ${twin.id}`] = g.seeds.every((s) => same(run(a.id, s).history, run(twin.id, s).history) && same(run(a.id, s).bestNet.net, run(twin.id, s).champion));
+  }
+  const summary = {};
+  g.arms.forEach((arm, i) => (summary[arm.id] = { name: arm.name, ...trainingSummary(runs.filter((r) => r.arm === arm.id), val.map((p) => p.id), 0x700 + i) }));
+  const out = {
+    meta: meta(t0, cpuSeconds(results), { jobs: results.length }),
+    config: {
+      arms: g.arms.map((a) => ({ ...a, generations: a.generations ?? g.generations })), seeds: g.seeds,
+      evo: { ...H.makeEnv(CONFIG.masterSeed).cfg.evo, population: g.population, selection: "roulette", eliteCount: 2, adaptive: false },
+      trainingSeconds: H.TRAIN_SECONDS, evalSeconds: H.EVAL_SECONDS, valPoses: val.map((p) => p.id), testPoses: test.map((p) => p.id),
+      starts: `episode.goalMode random on the explore task: DrivingTask.randomizeStart (and randomizeGoal, which sets the heading) every generation, from its start pool without the nodes within ${g.excludeM} m (straight line) of any validation or test pose`,
+      extraStarts: "k > 1: k - 1 more starts per generation, the same for every genome, from the same pool by randomizeStart's rule, drawn with mulberry32(seed ^ 0x7a11); fitness is the mean progress over the k starts",
+      validationSelection: `every ${g.vsEvery} generations and at the last, the ${g.vsTop} genomes with the highest training fitness drive the validation poses (${H.EVAL_SECONDS} s cap); the highest mean progress, then fewer collisions, then the earliest, is the champion`,
+      notes: [
+        "Each run starts from V2's first population for its seed: the trainer's random stream is restarted after the start pool is built.",
+        "σ stays at the Milestone 1 value (adaptive off): under changing starts the stale-generation rule would compare fitness across starts. The champion without VS is still EvolutionTrainer.bestNet, so its best-ever fitness is the best score on a single, possibly easy, start and is not comparable with V2's.",
+        "A VS champion's valMean is the score it was selected on, so it is optimistic; the test poses (V4) compare the arms without that bias.",
+        "The exclusion keeps the training starts away from the held-out poses; cars can still drive past them during training.",
+        "DR+VS 90g has the car-episodes of DR+K3 (generations × population × k).",
+      ],
+    },
+    pool: { ...runs[0].pool, excludeM: g.excludeM },
+    audit: {
+      startsUsed: runs.reduce((s, r) => s + r.audit.starts, 0),
+      nearestTestM: Math.min(...runs.map((r) => r.audit.nearestTestM)), nearestValM: Math.min(...runs.map((r) => r.audit.nearestValM)),
+      note: "straight-line distance from every start a genome was scored from (generation starts and extra starts) to the nearest test and validation pose",
+    },
+    determinism, selectionOnly, summary, runs,
+  };
+  for (const arm of g.arms) {
+    const s = summary[arm.id];
+    console.log(`  ${arm.id.padEnd(10)} val ${s.valMean.mean.toFixed(0)} m [${s.valMean.ci.lo.toFixed(0)}, ${s.valMean.ci.hi.toFixed(0)}], best-ever ${s.bestEver.mean.toFixed(0)} m`);
+  }
+  console.log(`  start pool ${out.pool.before} -> ${out.pool.after}; nearest training start: test ${out.audit.nearestTestM} m, val ${out.audit.nearestValM} m`);
+  console.log(`  determinism: ${determinism.identicalHistory && determinism.identicalChecks && determinism.identicalChampion && determinism.mainRunPrefixIdentical !== false ? "identical" : "DIFFERENT"}; VS only selects: ${JSON.stringify(selectionOnly)}`);
+  writeJson("v7_generalisation.json", out);
+  return out;
+}
+
+// --- V9 -------------------------------------------------------------------------
+/** Size and road mix of a map's network, the context for a change of city. */
+function networkStats({ world, task }) {
+  const g = world.graph, ppm = task.ppm;
+  const { degree } = H.nodeInfo(g);
+  const km = (segs) => segs.reduce((s, x) => s + Math.hypot(x.p2.x - x.p1.x, x.p2.y - x.p1.y), 0) / ppm / 1000;
+  const roadKm = km(g.segments);
+  const junctions = g.points.filter((p) => degree.get(p) >= 3).length;
+  return {
+    map: world.mapData.meta.id, name: world.mapData.meta.name, radiusM: world.mapData.meta.radiusM,
+    nodes: g.points.length, segments: g.segments.length, roadKm: +roadKm.toFixed(2),
+    junctions, junctionsPerKm: +(junctions / roadKm).toFixed(2), deadEnds: g.points.filter((p) => degree.get(p) === 1).length,
+    oneWayKm: +km(g.segments.filter((s) => s.oneWay)).toFixed(2), levels: world.levels.length,
+    byClass: roadTally(g, ppm, "highway"), bySpeedLimitKmh: roadTally(g, ppm, "speedLimitKmh"),
+  };
+}
+
+async function V9() {
+  console.log("\n[V9] Cross-city transfer: Colombo Fort");
+  const t0 = clock();
+  const v1 = readJson("v1_baselines.json"), v2 = readJson("v2_ga_operators.json"), v3 = readJson("v3_extensions.json");
+  const v7 = readJson("v7_generalisation.json", true);
+  const env = H.makeEnv(CONFIG.masterSeed, undefined, "colombo");
+  const p = H.samplePoses(env, { nVal: 0, nTest: CONFIG.poses.nTest, seed: CONFIG.poses.seed, clearOfStartM: 0 });
+  const net = (arm) => (r) => ({ arm, seed: r.seed, spec: { kind: "net", json: r.champion } });
+  const arms = [
+    { arm: "FSM (tuned)", spec: { kind: "fsm", params: v1.tuned.fsm.params } },
+    { arm: "PID (tuned)", spec: { kind: "pid", params: v1.tuned.pid.params } },
+    ...v2.runs.filter((r) => r.selection === "roulette").map(net(OPERATOR_NAMES.roulette)),
+    ...(v7?.runs || []).filter((r) => r.arm === "DR+K3+VS").map(net(GA_G)),
+    ...v3.dagger.map(net("DAgger (FSM teacher)")),
+    ...v3.hybrid.map(net("Hybrid (DAgger → GA)")),
+    ...v1.config.randomSeeds.map((seed) => ({ arm: "Random network", seed, spec: { kind: "random", seed } })),
+    { arm: "Autopilot (privileged)", spec: { kind: "autopilot" } },
+  ];
+  const results = await runJobs(chunks(arms, 2).map((a) => ({ kind: "eval", arms: a, poses: p.test, map: "colombo" })));
+  const records = results.flatMap((r) => r.records);
+  const ids = p.test.map((q) => q.id);
+  const means = poseMeans(records, ids);
+  const summary = armSummaries(records, means, 0x900);
+  addPerSeedMeans(summary, records);
+  const meta0 = env.world.mapData.meta;
+  const out = {
+    meta: meta(t0, cpuSeconds(results), { jobs: results.length }),
+    config: {
+      map: { id: meta0.id, name: meta0.name, center: meta0.center, radiusM: meta0.radiusM, fetchedAt: meta0.fetchedAt },
+      testPoses: ids, maxSeconds: H.EVAL_SECONDS,
+      transfer: "nothing is trained or tuned on Colombo: the networks are the Kadawatha champions (V2, V3, V7) and the FSM and PID keep the parameters tuned on the Kadawatha validation poses (V1)",
+      aggregation: "per arm, the mean over training seeds at each pose; CIs, tests and effect sizes over the pose means",
+      primary: `pre-registered family ${PRIMARY.map(([a, b]) => `${a} vs ${b}`).join("; ")}: two-sided Wilcoxon signed-rank on the per-pose differences of the pose means, Holm-adjusted over the family; paired bootstrap 95 % CI of the mean difference (A − B); Cliff's delta; Mann–Whitney U`,
+    },
+    network: { colombo: networkStats(env), kadawatha: networkStats(H.makeEnv(CONFIG.masterSeed)) },
+    poses: {
+      rule: "as V0 (harness.js samplePoses) without the distance to a training start: degree >= 2 node on a two-way through road (no one-way, service or living street; 80 m clear of one-way roads), reachable from the map's default start, >= 2 km of road from it, >= 150 m from each other; seeded shuffle",
+      seed: CONFIG.poses.seed, candidates: p.candidates, test: p.test,
+    },
+    summary, poseMeans: means, primary: primaryTests(means, 0x9a0), records,
+  };
+  const n = out.network;
+  console.log(`  Colombo ${n.colombo.nodes} nodes, ${n.colombo.roadKm} km, ${n.colombo.junctions} junctions (Kadawatha ${n.kadawatha.nodes}, ${n.kadawatha.roadKm} km, ${n.kadawatha.junctions}); ${ids.length} test poses of ${p.candidates}`);
+  for (const [arm, s] of Object.entries(summary)) console.log(`  ${arm.padEnd(28)} ${s.progress.mean.toFixed(0)} m [${s.progressCI.lo.toFixed(0)}, ${s.progressCI.hi.toFixed(0)}], collisions ${(s.collisionRate * 100).toFixed(0)}%`);
+  logPrimary(out.primary);
+  writeJson("v9_transfer.json", out);
+  return out;
+}
+
 /* ------------------------------------------------------------------ *
  * Manifest and driver
  * ------------------------------------------------------------------ */
-const FILES = { V0: "v0_world.json", V1: "v1_baselines.json", V2: "v2_ga_operators.json", V3: "v3_extensions.json", V4: "v4_heldout.json", V5: "v5_ablations.json", V6: "v6_routes.json" };
+const FILES = { V0: "v0_world.json", V1: "v1_baselines.json", V2: "v2_ga_operators.json", V3: "v3_extensions.json", V4: "v4_heldout.json", V5: "v5_ablations.json", V6: "v6_routes.json", V7: "v7_generalisation.json", V9: "v9_transfer.json" };
 
 function sh(cmd) {
   try {
@@ -779,8 +1102,8 @@ function writeManifest() {
     gitHead: sh("git rev-parse HEAD"),
     workingTree: status ? `uncommitted changes: ${status.split("\n").length} paths modified or untracked (git status --porcelain); the results describe the working tree, not the commit` : "clean",
     node: process.version,
-    host: { hostname: os.hostname(), platform: `${process.platform} ${process.arch}`, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, memoryGB: +(os.totalmem() / 2 ** 30).toFixed(1) },
-    simulator: "app sources loaded by tests/headless.js loadSim({ seed, bundles: ['kadawatha'] }) without simulation/pretrained.js; every network trained from scratch",
+    host: { platform: `${process.platform} ${process.arch}`, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, memoryGB: +(os.totalmem() / 2 ** 30).toFixed(1) },
+    simulator: "app sources loaded by tests/headless.js loadSim({ seed, bundles: ['kadawatha'] }) (V9 also ['colombo']) without simulation/pretrained.js; every network trained from scratch",
     defaults: "Config.defaults() (Milestone 1) unless an experiment varies a setting; speed limits are on (the app default): each road's limit is the car's top speed",
     caps: { trainingSeconds: H.TRAIN_SECONDS, evalSeconds: H.EVAL_SECONDS, routeSeconds: H.ROUTE_SECONDS, note: "the app default is no time limit; runs are capped so every experiment ends" },
     determinism: "trainers run with { budgetMs: Infinity }; each training run is a fresh context seeded by its own seed",
@@ -797,10 +1120,11 @@ async function main() {
   const want = (id) => !ONLY || ONLY.includes(id);
   console.log(`v3 protocol (smoke=${SMOKE}, jobs=${CONFIG.jobs}) -> ${OUT}`);
   const t0 = Date.now();
-  const steps = { V0, V1, V2, V3, V5, V6 };
-  // V1, V2, V3, V5 and V6 are independent; V4 reads V1–V3.
-  for (const [id, fn] of Object.entries(steps)) if (want(id) && id !== "V4") await fn();
+  const steps = { V0, V1, V2, V3, V5, V6, V7 };
+  // V1, V2, V3, V5, V6 and V7 are independent; V4 and V9 read V1–V3 and V7.
+  for (const [id, fn] of Object.entries(steps)) if (want(id)) await fn();
   if (want("V4")) await V4();
+  if (want("V9")) await V9();
   writeManifest();
   console.log(`\nDone in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }

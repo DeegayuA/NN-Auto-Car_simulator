@@ -19,6 +19,8 @@ const VIEW_REACH_M = 60000; // …when their centre is this close to the first a
 const VIEW_REST_MS = 600; // …once the camera has rested this long
 const VIEW_STEP = 4; // full-detail squares per view step (one download)
 const CORRIDOR_M = [1500, 4000]; // main roads this far either side of each leg of a route; the wider one when the first doesn't connect
+const SKELETON_MARGIN_M = 5000; // expressways looked for this far around a trip (or a quarter of its span, if more)…
+const DETOUR_M = 1000; // …and main roads this far either side of one the trip is faster over
 const RETRY_MS = 60000; // wait after a failed download
 const PIN_REACH_M = 300; // a start or destination needs a road this close
 const STORE = {
@@ -1086,7 +1088,10 @@ class AppEngine {
       const proj = this.mapData.meta.projection;
       cam.fitWorld(360 * proj.ky);
       const { basemap, cartoKey } = this.cfg.map;
-      const tiles = this.baseMap.draw(ctx, cam, proj, { source: basemap, dark: theme.name === "dark", key: cartoKey });
+      // The key typed in Settings wins; a host may also inject one as window.NNAC_CARTO_KEY
+      // (e.g. Netlify snippet injection), which keeps it out of the public repository.
+      const key = cartoKey || (typeof window !== "undefined" && window.NNAC_CARTO_KEY) || "";
+      const tiles = this.baseMap.draw(ctx, cam, proj, { source: basemap, dark: theme.name === "dark", key });
 
       cam.apply(ctx);
       const view = cam.viewRect();
@@ -1198,7 +1203,8 @@ class AppEngine {
       const s = this.cfg.sensors;
       const names = [];
       for (let i = 0; i < s.rays; i++) {
-         const deg = Math.round((s.rays > 1 ? i / (s.rays - 1) - 0.5 : 0) * s.spreadDeg);
+         const off = (s.rays > 1 ? i / (s.rays - 1) - 0.5 : 0) * s.spreadDeg;
+         const deg = Math.sign(off) * Math.round(Math.abs(off)); // symmetric: L23° and R23°, not L22° and R23°
          names.push(`S${i + 1} ${deg < 0 ? "L" : deg > 0 ? "R" : ""}${Math.abs(deg)}°`);
       }
       if (s.speed) names.push("Speed");
@@ -1320,7 +1326,8 @@ class AppEngine {
          const h = t.history;
          const now = h[h.length - 1].best, before = h[h.length - 6].best;
          if (now > before * 1.02) out.push({ kind: "success", text: `Best fitness up ${Math.round((now / Math.max(1, before) - 1) * 100)}% over the last 5 generations.` });
-         else out.push({ kind: "info", text: `No new best for ${t.stale || 5}+ generations; mutation strength σ is now ${fmt(t.sigma, 2)}. Try a different route each generation to generalise.` });
+         else if (cfg.episode.goalMode === "fixed") out.push({ kind: "info", text: `No new best for ${t.stale || 5}+ generations: the cars may have learned this one road. A new route every generation trains them to drive anywhere.`, action: { label: "New route each generation", key: "episode.goalMode", value: "random" } });
+         else out.push({ kind: "info", text: `No new best for ${t.stale || 5}+ generations; mutation strength σ is now ${fmt(t.sigma, 2)}.` });
       }
       if (t.id === "rl" && t.epsilon > 0.5) out.push({ kind: "info", text: `DQN is still exploring (ε = ${fmt(t.epsilon, 2)}); returns rise as ε falls.` });
       if (t.id === "imitation" && t.phase === "evaluate") {
@@ -1468,9 +1475,10 @@ class AppEngine {
    /**
     * Load the roads for a route through `way` ({lat, lon} points in order).
     * Points with a road of the map near them need nothing; around the others
-    * full detail loads, and main roads along the legs to and from them, then
-    * a wider corridor for the legs whose end still has no road near it. The
-    * map keeps the roads reaching way[0].
+    * full detail loads, and main roads along the legs to and from them (and
+    * along an expressway detour, #viaExpressways), then a wider corridor for
+    * the legs whose end still has no road near it. The map keeps the roads
+    * reaching way[0].
     * @param signal {AbortSignal=} also stops the downloads
     * @returns {Promise<number[]|null>} indices of the points with no road within PIN_REACH_M ([0]: none near the first point, and the map is as it was); null if a newer map replaced this one meanwhile
     */
@@ -1478,14 +1486,61 @@ class AppEngine {
       const legs = way.slice(1).map((b, i) => [way[i], b]);
       const missed = () => way.map((_, i) => i).filter((i) => !this.#roadNear(this.mapData, way[i]));
       const out = missed();
-      if (!out.length) return out;
+      // Every leg is judged for an expressway detour, even when its ends already have roads.
+      const via = await this.#viaExpressways(way, legs, signal);
+      if (!out.length && !via.length) return out;
       const touching = legs.filter((_, i) => out.includes(i) || out.includes(i + 1));
-      const ok = await this.#growTo([...out.flatMap((i) => this.#around(way[i])), ...touching.flatMap(([a, b]) => this.#corridor(a, b, CORRIDOR_M[0]))], text, way, signal);
-      if (!ok) return ok === null ? null : [0];
+      const ok = await this.#growTo([...out.flatMap((i) => this.#around(way[i])), ...touching.flatMap(([a, b]) => this.#corridor(a, b, CORRIDOR_M[0])), ...via], text, way, signal);
+      if (!ok) return ok === null ? null : out.length ? [0] : out; // a detour that didn't load leaves the trip as it was
       const short = missed();
       const wider = legs.filter((_, i) => short.includes(i + 1)).flatMap(([a, b]) => this.#corridor(a, b, CORRIDOR_M[1]));
       if (!wider.length) return short;
       return (await this.#growTo(wider, text, way, signal)) === null ? null : missed();
+   }
+
+   /**
+    * Squares for the legs an expressway or trunk road makes faster. Every leg
+    * is judged (planExpressway) on the skeleton of motorway and trunk roads
+    * over the whole trip, one light request (OsmImporter.fetchSkeleton,
+    * cached). For a leg that gains, main roads load from its start to where it
+    * gets on, along the skeleton and from where it gets off to its end, with
+    * full detail at both interchanges; its direct corridor loads as well, so
+    * the fastest route over the roads loaded decides. Offline, or when the
+    * skeleton doesn't come, nothing extra loads.
+    * @param way {Array<{lat: number, lon: number}>} every point of the trip
+    * @param legs {Array<Array<{lat: number, lon: number}>>} [from, to] of the legs that load
+    * @returns {Promise<object[]>} squares for #growTo
+    */
+   async #viaExpressways(way, legs, signal) {
+      // Only fastest routing can use a detour; offline there is nothing to fetch.
+      const fastest = this.cfg.world.speedLimits && this.cfg.world.routeBy !== "distance";
+      if (!legs.length || !fastest || (typeof navigator !== "undefined" && navigator.onLine === false)) return [];
+      signal = signal ? AbortSignal.any([this.abort.signal, signal]) : this.abort.signal;
+      const spanM = Math.max(...way.flatMap((a) => way.map((b) => OsmImporter.distanceM(a, b))));
+      const want = [];
+      try {
+         this.chunkStatus = "Looking for expressways on the way…";
+         const skeleton = await OsmImporter.fetchSkeleton(way, { marginM: Math.max(SKELETON_MARGIN_M, 0.25 * spanM), signal, onStatus: (s) => (this.chunkStatus = s) });
+         for (const [a, b] of legs) {
+            const plan = planExpressway(skeleton, a, b);
+            if (!plan) continue;
+            want.push(...this.#corridor(a, plan.entry, CORRIDOR_M[0]), ...this.#corridor(plan.exit, b, CORRIDOR_M[0]), ...this.#around(plan.entry), ...this.#around(plan.exit));
+            const line = AppEngine.#thin(plan.path, DETOUR_M);
+            for (let i = 1; i < line.length; i++) want.push(...this.#corridor(line[i - 1], line[i], DETOUR_M));
+         }
+      } catch (err) {
+         if (signal.aborted) throw err;
+         console.warn("Expressway check skipped:", err); // the trip loads as it would without one
+      }
+      return want;
+   }
+
+   /** `path` ({lat, lon} points) with points at least stepM apart, both ends kept. */
+   static #thin(path, stepM) {
+      const out = path.slice(0, 1);
+      for (let i = 1; i < path.length - 1; i++) if (OsmImporter.distanceM(out[out.length - 1], path[i]) >= stepM) out.push(path[i]);
+      if (path.length > 1) out.push(path[path.length - 1]);
+      return out;
    }
 
    /** Full-detail squares still missing within CAR_REACH_M of g ({lat, lon}). */
@@ -1563,7 +1618,8 @@ class AppEngine {
     * MAX_SQUARES, or all together more than ROAD_KM_MAX of road; never those
     * under a running car, in a view that loads roads, or on the way from the
     * start through the stops to the destination, of the route the cars drive
-    * or of one still loading (main roads there within the wider corridor too).
+    * (along its legs and along the roads it takes) or of one still loading
+    * (main roads there within the wider corridor too).
     */
    #evict() {
       const cell = (t) => `${t.ix}:${t.iy}`;
@@ -1585,7 +1641,10 @@ class AppEngine {
          for (const t of OsmImporter.tilesAlong(a, g, CORRIDOR_M[0])) keep.add(cell(t));
          for (const t of OsmImporter.tilesAlong(a, g, CORRIDOR_M[1])) keepMain.add(cell(t));
       });
-      keepWay([this.task.start, ...this.task.stops, this.task.goal].map((p) => this.mapData.unproject(p.x, p.y)));
+      const geo = (p) => this.mapData.unproject(p.x, p.y);
+      keepWay([this.task.start, ...this.task.stops, this.task.goal].map(geo));
+      // An expressway detour takes the route kilometres off those straight lines.
+      keepWay(AppEngine.#thin(this.task.routeAhead(this.task.startPose).map(geo), DETOUR_M));
       if (this.loadingWay) keepWay(this.loadingWay);
       const count = { full: 0, main: 0 };
       let km = this.firstKm;
@@ -1616,7 +1675,7 @@ class AppEngine {
 
    /**
     * #buildMap in a task of its own, the map left as it is.
-    * ponytail: rebuilt whole every time, ~0.14 ms per km of road loaded (under 0.2 s at
+    * Note: rebuilt whole every time, ~0.14 ms per km of road loaded (under 0.2 s at
     * ROAD_KM_MAX); cache each square's projected pieces if a bigger budget is needed.
     * @returns {Promise<object|null>} the MapData, null if the map changed meanwhile
     */
@@ -1730,7 +1789,7 @@ class AppEngine {
             const changed = this.#routeSettings(values);
             this.#restartRuns();
             const r = this.getRoute();
-            const km = `${fmt(r.totalKm, 1)} km by road${r.legs.length > 1 ? ` · ${r.legs.length} legs` : ""}`;
+            const km = `${fmt(r.totalKm, 1)} km by road${r.totalMinutes !== null ? ` · ${fmtMinutes(r.totalMinutes)}` : ""}${r.legs.length > 1 ? ` · ${r.legs.length} legs` : ""}`;
             const same = (changed.includes("episode.goalMode") ? ". Every generation now drives this route" : "") +
                (changed.includes("sensors.guidance") ? `. The cars now sense the route, the turn ahead${changed.includes("sensors.speed") ? " and their speed (navigation and speed inputs)" : " (navigation input)"}` : "");
             if (!missed.length) this.toast(`Directions to ${dest}: ${km}${same}`, "success");
@@ -1748,16 +1807,18 @@ class AppEngine {
    /**
     * The route the cars drive, or null while the destination is the
     * automatic one. Points are where it meets the road: {lat, lon, name}
-    * (name null when none was given).
-    * @returns {{from: object, stops: object[], to: object, legs: Array<{from: object, to: object, km: number}>, totalKm: number}|null}
+    * (name null when none was given). Minutes are the driving time at the
+    * speed limits, null when the cars don't obey them.
+    * @returns {{from: object, stops: object[], to: object, legs: Array<{from: object, to: object, km: number, minutes: number|null}>, totalKm: number, totalMinutes: number|null}|null}
     */
    getRoute() {
       if (!this.task || !this.userGoal) return null;
-      const t = this.task;
+      const t = this.task, limits = this.cfg.world.speedLimits;
       const at = (p, name) => ({ ...this.mapData.unproject(p.x, p.y), name: name || null });
       const way = [at(t.start, t.startName), ...t.legs.map((l) => at(l.target, l.name))];
-      const legs = t.legs.map((l, i) => ({ from: way[i], to: way[i + 1], km: l.px / this.world.ppm / 1000 }));
-      return { from: way[0], stops: way.slice(1, -1), to: way[way.length - 1], legs, totalKm: legs.reduce((s, l) => s + l.km, 0) };
+      const legs = t.legs.map((l, i) => ({ from: way[i], to: way[i + 1], km: l.px / this.world.ppm / 1000, minutes: limits ? l.seconds / 60 : null }));
+      const sum = (key) => legs.reduce((s, l) => s + l[key], 0);
+      return { from: way[0], stops: way.slice(1, -1), to: way[way.length - 1], legs, totalKm: sum("km"), totalMinutes: limits ? sum("minutes") : null };
    }
 
 }

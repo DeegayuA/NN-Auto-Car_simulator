@@ -1,18 +1,17 @@
 {
- "createdAt": "2026-10-04T04:52:15.670Z",
+ "createdAt": "2026-11-29T02:45:49.546Z",
  "smoke": false,
  "command": "node experiments/v3/run.js",
- "gitHead": "24674a48f1d7e522c5160686eaed330b872df914",
- "workingTree": "uncommitted changes: 47 paths modified or untracked (git status --porcelain); the results describe the working tree, not the commit",
- "node": "v24.16.0",
+ "gitHead": "58119fb55029b7632807878c92afd02f4b413c96",
+ "workingTree": "uncommitted changes: 6 paths modified or untracked (git status --porcelain); the results describe the working tree, not the commit",
+ "node": "v24.22.2",
  "host": {
-  "hostname": "Deeghayus-MacBook-Air.local",
   "platform": "darwin arm64",
   "cpus": 10,
   "cpuModel": "Apple M5",
   "memoryGB": 16
  },
- "simulator": "app sources loaded by tests/headless.js loadSim({ seed, bundles: ['kadawatha'] }) without simulation/pretrained.js; every network trained from scratch",
+ "simulator": "app sources loaded by tests/headless.js loadSim({ seed, bundles: ['kadawatha'] }) (V9 also ['colombo']) without simulation/pretrained.js; every network trained from scratch",
  "defaults": "Config.defaults() (Milestone 1) unless an experiment varies a setting; speed limits are on (the app default): each road's limit is the car's top speed",
  "caps": {
   "trainingSeconds": 120,
@@ -152,7 +151,59 @@
     "maxKm": 3
    }
   },
-  "jobs": 4,
+  "generalisation": {
+   "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+   ],
+   "population": 100,
+   "generations": 30,
+   "excludeM": 250,
+   "vsEvery": 5,
+   "vsTop": 5,
+   "arms": [
+    {
+     "id": "DR",
+     "name": "GA DR",
+     "k": 1,
+     "vs": false
+    },
+    {
+     "id": "DR+VS",
+     "name": "GA DR+VS",
+     "k": 1,
+     "vs": true
+    },
+    {
+     "id": "DR+K3",
+     "name": "GA DR+K3",
+     "k": 3,
+     "vs": false
+    },
+    {
+     "id": "DR+K3+VS",
+     "name": "GA-G (improved)",
+     "k": 3,
+     "vs": true
+    },
+    {
+     "id": "DR+VS 90g",
+     "name": "GA DR+VS 90g",
+     "k": 1,
+     "vs": true,
+     "generations": 90
+    }
+   ],
+   "determinism": {
+    "arm": "DR+K3+VS",
+    "seed": 11,
+    "generations": 3
+   }
+  },
+  "jobs": 8,
   "trims": [
    "V3: Double DQN trains for 60,000 frames per seed instead of the 120,000 of tools/pretrain.js (about 18 CPU-minutes per seed); ε reaches its floor after about 11,000 frames (60,000 decisions by 16 cars deciding every 3 frames).",
    "V6: the route champion is trained with 2 seeds (31, 32) instead of the 4 of tools/pretrain.js, to stay within the CPU budget; the best of the 2 on the 20 validation routes is kept, as tools/pretrain.js does with its 4.",
@@ -202,9 +253,9 @@
   },
   "V4": {
    "file": "v4_heldout.json",
-   "wallSeconds": 79.47,
-   "cpuSeconds": 268.39,
-   "jobs": 19
+   "wallSeconds": 78.79,
+   "cpuSeconds": 496.69,
+   "jobs": 32
   },
   "V5": {
    "file": "v5_ablations.json",
@@ -217,7 +268,19 @@
    "wallSeconds": 1809.19,
    "cpuSeconds": 1212.44,
    "jobs": 7
+  },
+  "V7": {
+   "file": "v7_generalisation.json",
+   "wallSeconds": 1437.22,
+   "cpuSeconds": 7764.51,
+   "jobs": 27
+  },
+  "V9": {
+   "file": "v9_transfer.json",
+   "wallSeconds": 34.78,
+   "cpuSeconds": 163.9,
+   "jobs": 14
   }
  },
- "totalCpuSeconds": 10085.72
+ "totalCpuSeconds": 18242.43
 }

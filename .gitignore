@@ -16,3 +16,11 @@ npm-debug.log*
 /report/final_report.tex
 /report/figures/
 /Docs/*.html
+
+# Local secrets (see .env.example); a deploy build turns them into env.js
+.env
+.env.*
+!.env.example
+
+# Netlify CLI link (local)
+/.netlify/

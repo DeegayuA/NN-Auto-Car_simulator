@@ -18,8 +18,9 @@ const path = require("path");
 const S = require("../harness/svg");
 const H = require("./harness");
 
-const RESULTS = path.join(__dirname, "..", "results_v3");
-const FIGS = path.join(__dirname, "..", "figures_v3");
+// RESULTS_V3 / FIGURES_V3 read and write other folders (e.g. a smoke run).
+const RESULTS = process.env.RESULTS_V3 || path.join(__dirname, "..", "results_v3");
+const FIGS = process.env.FIGURES_V3 || path.join(__dirname, "..", "figures_v3");
 const C = S.C;
 
 const COL = 340; // column figure width
@@ -183,7 +184,9 @@ function figMap(env, v0, v6) {
   s += `<path d="${paths.road}" stroke="${C.axis}" stroke-width="0.7" fill="none" stroke-linecap="round"/>`;
   s += `<path d="${paths.major}" stroke="${C.muted}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
 
-  // V6 test routes, faint: the shortest path the task computes for each.
+  // V6 test routes, faint: the shortest path the task computes for each (V6 drove
+  // shortest routes; the app now defaults to the fastest, see run.js routeConfig).
+  env.cfg.world.routeBy = "distance";
   const routeColor = C.series[5];
   let rd = "";
   for (const r of v6.routes) {
@@ -885,10 +888,10 @@ function figCrashMap(env, v4, v10, arms) {
   const pts = world.graph.points;
   const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x));
   const minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y));
-  const W = WIDE, top = 62, Hh = 300;
+  const W = WIDE, top = 74, Hh = 310;
   const R = v10.radiiM[0];
   const pw = (W - 8) / arms.length;
-  const sc = Math.min((pw - 14) / (maxX - minX), (Hh - top - 8) / (maxY - minY));
+  const sc = Math.min((pw - 14) / (maxX - minX), (Hh - top - 22) / (maxY - minY));
   let s = frame(W, Hh, "Where held-out runs crash (V4, all seeds and test poses)", `Red: within ${R} m of a junction (degree ≥ 3); grey: elsewhere`);
   let roads = "";
   arms.forEach(([arm, label], i) => {
@@ -904,7 +907,8 @@ function figCrashMap(env, v4, v10, arms) {
       const c = r.end.junctionDistM <= R ? C.critical : C.ink2;
       dots += `<circle cx="${tx(r.end.x)}" cy="${ty(r.end.y)}" r="2.2" fill="${c}" fill-opacity="0.7"/>`;
     }
-    s += S.text(4 + i * pw + pw / 2, top + 4, `${label}: ${crashes.length} crashes, ${crashes.length ? Math.round((100 * near) / crashes.length) : 0}% near a junction`, { size: F, fill: C.ink, anchor: "middle", weight: 600 });
+    s += S.text(4 + i * pw + pw / 2, top - 10, label, { size: F, fill: C.ink, anchor: "middle", weight: 700 });
+    s += S.text(4 + i * pw + pw / 2, top + 5, `${crashes.length} crashes, ${crashes.length ? Math.round((100 * near) / crashes.length) : 0}% near a junction`, { size: F, fill: C.ink2, anchor: "middle" });
     roads += dots;
   });
   return s + roads + S.svgClose();
@@ -964,7 +968,7 @@ function figGeneralisation(v1, v2, v4, v7) {
     s += S.text(x0 - 6, sy(t), S.fmt(t), { size: F, fill: C.muted, anchor: "end", baseline: "middle" });
   }
   s += `<line x1="${x0}" y1="${r1(sy(ceiling))}" x2="${x1}" y2="${r1(sy(ceiling))}" stroke="${C.ink2}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
-  s += S.text(x1, sy(ceiling) - 5, `GA (M1) from its own training start: ${S.fmt(ceiling)} m`, { size: F, fill: C.ink2, anchor: "end" });
+  s += S.text(x1, sy(ceiling) - 5, `GA (M1) from its own training start: ${Math.round(ceiling).toLocaleString("en-US")} m`, { size: F, fill: C.ink2, anchor: "end" });
   const cVal = "#9ec3ec", cTest = C.series[0];
   rows.forEach((r, i) => {
     const cx = x0 + i * gw + gw / 2;

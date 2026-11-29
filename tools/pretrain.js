@@ -49,6 +49,8 @@ function routeConfig(cfg) {
    Object.assign(cfg.episode, { task: "destination", goalMode: "both" });
    Object.assign(cfg.sensors, { guidance: "route", speed: true });
    cfg.net.activation = "tanh";
+   // The shipped champion learned on shortest routes (fastest routing came later): keep them, so a rerun reproduces it.
+   cfg.world.routeBy = "distance";
    // A new route every generation makes the best-ever fitness partly luck, so σ stays
    // fixed; gentler mutation and more elites keep what works on every route.
    Object.assign(cfg.evo, { adaptive: false, mutationRate: 0.05, mutationSigma: 0.2, eliteCount: 5 });

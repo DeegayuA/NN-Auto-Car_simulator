@@ -24,8 +24,9 @@ const { printPdf } = require("./printPdf");
 const { buildBody } = require("./content");
 
 const ROOT = path.resolve(__dirname, "..", "..");
-const RESULTS = path.join(ROOT, "experiments", "results_v3");
-const FIGURES = path.join(ROOT, "experiments", "figures_v3");
+// RESULTS_V3 / FIGURES_V3 point the build at other result and figure folders (e.g. a smoke run).
+const RESULTS = process.env.RESULTS_V3 || path.join(ROOT, "experiments", "results_v3");
+const FIGURES = process.env.FIGURES_V3 || path.join(ROOT, "experiments", "figures_v3");
 const DRAFT = process.argv.includes("--draft");
 const KEEP_HTML = process.argv.includes("--html");
 const OUT_ARG = process.argv.find((a) => a.startsWith("--out="))?.slice(6);
@@ -42,7 +43,6 @@ const META = {
   date: "28 November 2026",
   code: "https://github.com/DeegayuA/NN-Auto-Car_simulator",
   system: "https://auto-car-demo.netlify.app/",
-  video: "", // the demo video link (YouTube, unlisted is fine); rebuild after adding it
 };
 
 const readJson = (name, optional = false) => {
@@ -166,7 +166,6 @@ ${body}
 
   console.log(`wrote ${path.relative(ROOT, OUT_PDF)}${KEEP_HTML ? ` and ${path.relative(ROOT, htmlFile)}` : ""}`);
   if (missing.length) console.warn(`DRAFT: ${missing.length} result(s) pending:\n  - ${missing.join("\n  - ")}`);
-  if (!META.video) console.warn("note: the demo video link is empty (META.video in report/checkpoint/build.js)");
 }
 
 main().catch((err) => {

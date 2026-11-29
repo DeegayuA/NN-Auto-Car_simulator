@@ -9,7 +9,11 @@
  *   - descriptive statistics with quartiles,
  *   - percentile bootstrap confidence intervals for the mean,
  *   - Mann-Whitney U (normal approximation with tie correction) for location,
- *   - Cliff's delta for a non-parametric effect size.
+ *   - Wilcoxon signed-rank and a paired bootstrap for arms driven on the same poses,
+ *   - Cliff's delta for a non-parametric effect size,
+ *   - Holm's step-down adjustment for families of tests.
+ *
+ * `node experiments/harness/stats.js` runs a small self-check.
  */
 
 function quantile(sorted, q) {
@@ -130,4 +134,87 @@ function cliffsDelta(a, b) {
   return { delta, magnitude };
 }
 
-module.exports = { describe, quantile, bootstrapCI, mannWhitneyU, cliffsDelta, normalCdf };
+/**
+ * Wilcoxon signed-rank test on paired differences: two-sided, normal
+ * approximation without continuity correction (R's wilcox.test with
+ * exact = FALSE, correct = FALSE). Zero differences are dropped (Wilcoxon's
+ * rule) and tied |d| share mid-ranks, with the matching variance correction.
+ * W is the rank sum of the positive differences (R's V); z > 0 leans positive.
+ */
+function wilcoxonSignedRank(diffs) {
+  const d = diffs.filter((x) => Number.isFinite(x) && x !== 0);
+  const n = d.length;
+  if (!n) return { W: 0, z: 0, p: 1, n };
+  const order = d.map((_, i) => i).sort((i, j) => Math.abs(d[i]) - Math.abs(d[j]));
+  let W = 0;
+  let tieTerm = 0;
+  let i = 0;
+  while (i < n) {
+    let j = i;
+    while (j + 1 < n && Math.abs(d[order[j + 1]]) === Math.abs(d[order[i]])) j++;
+    const rank = (i + j + 2) / 2;
+    for (let k = i; k <= j; k++) if (d[order[k]] > 0) W += rank;
+    tieTerm += (j - i + 1) ** 3 - (j - i + 1);
+    i = j + 1;
+  }
+  // Positive for any n >= 1, even when every |d| ties.
+  const variance = (n * (n + 1) * (2 * n + 1)) / 24 - tieTerm / 48;
+  const z = (W - (n * (n + 1)) / 4) / Math.sqrt(variance);
+  return { W, z, p: Math.min(1, 2 * (1 - normalCdf(Math.abs(z)))), n };
+}
+
+/**
+ * Mean of the paired differences a[i] - b[i], with a percentile bootstrap CI
+ * that resamples pairs. A pair with a missing side is dropped, not zeroed.
+ */
+function pairedBootstrapMeanDiff(a, b, iters, rng) {
+  if (a.length !== b.length) throw new Error(`paired samples differ in length (${a.length} vs ${b.length})`);
+  const d = a.map((x, i) => (Number.isFinite(x) && Number.isFinite(b[i]) ? x - b[i] : NaN)).filter(Number.isFinite);
+  return { mean: d.length ? d.reduce((s, x) => s + x, 0) / d.length : NaN, ...bootstrapCI(d, rng, iters) };
+}
+
+/** Holm step-down adjustment of a list of p-values (same order). */
+function holm(ps) {
+  const order = ps.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]);
+  const out = new Array(ps.length);
+  let run = 0;
+  order.forEach(([p, i], k) => {
+    run = Math.max(run, Math.min(1, (ps.length - k) * p));
+    out[i] = run;
+  });
+  return out;
+}
+
+module.exports = {
+  describe, quantile, bootstrapCI, mannWhitneyU, cliffsDelta, normalCdf,
+  wilcoxonSignedRank, pairedBootstrapMeanDiff, holm,
+};
+
+if (require.main === module) {
+  const assert = require("assert");
+  const { mulberry32 } = require("./rng");
+  const near = (x, y) => Math.abs(x - y) < 1e-6;
+
+  // Wikipedia's signed-rank example: one zero difference (dropped) and one tie
+  // (the two 5s). R: wilcox.test(d, exact = FALSE, correct = FALSE) gives V = 27, p = 0.5936.
+  const w = wilcoxonSignedRank([15, -7, 5, 20, 0, -9, 17, -12, 5, -10]);
+  assert.strictEqual(w.n, 9);
+  assert.strictEqual(w.W, 27);
+  assert(near(w.z, 0.533582) && near(w.p, 0.593631), JSON.stringify(w));
+  // All ten differences positive: W = 55, p = 0.00506; flipping every sign flips z only.
+  const up = Array.from({ length: 10 }, (_, k) => k + 1);
+  const w2 = wilcoxonSignedRank(up);
+  const w3 = wilcoxonSignedRank(up.map((x) => -x));
+  assert(w2.W === 55 && near(w2.z, 2.80306) && near(w2.p, 0.005062), JSON.stringify(w2));
+  assert(w3.W === 0 && near(w3.z, -w2.z) && w3.p === w2.p, JSON.stringify(w3));
+  assert.deepStrictEqual(wilcoxonSignedRank([0, 0, NaN]), { W: 0, z: 0, p: 1, n: 0 });
+
+  // Constant differences give a point CI; the pair with a null side is dropped.
+  assert.deepStrictEqual(pairedBootstrapMeanDiff([3, 4, 5, null], [1, 2, 3, 7], 200, mulberry32(1)), { mean: 2, lo: 2, hi: 2 });
+  const pb = pairedBootstrapMeanDiff([5, 1, 4, 9, 2], [1, 1, 1, 1, 1], 2000, mulberry32(7));
+  assert(pb.mean === 3.2 && pb.lo < pb.mean && pb.mean < pb.hi, JSON.stringify(pb));
+  assert.throws(() => pairedBootstrapMeanDiff([1, 2], [1], 10, mulberry32(1)));
+
+  assert.deepStrictEqual(holm([0.0625, 0.25, 0.125]), [0.1875, 0.25, 0.25]);
+  console.log("stats self-check OK");
+}

@@ -147,6 +147,13 @@ function pct(x) {
    return Number.isFinite(x) ? `${Math.round(x * 100)}%` : "–";
 }
 
+/** Driving time: "8 min", "1 h 05 min". */
+function fmtMinutes(min) {
+   if (!Number.isFinite(min)) return "–";
+   const m = Math.max(1, Math.round(min));
+   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+}
+
 /** Stamp the metadata every saved brain carries. */
 function stampBrain(net, task, trainedBy, extra = {}) {
    const copy = net.clone();
