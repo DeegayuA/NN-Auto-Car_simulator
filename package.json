@@ -1,0 +1,20 @@
+{
+  "name": "nn-auto-car",
+  "version": "3.1.0",
+  "private": true,
+  "description": "Neuroevolutionary driving on OpenStreetMap roads: browser simulator, seeded experiments and reports (MSc capstone, University of Moratuwa). No dependencies.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tests/selfcheck.js",
+    "experiments": "node experiments/v3/run.js",
+    "experiments:smoke": "node experiments/v3/run.js --smoke",
+    "eda": "node experiments/v3/eda.js",
+    "failures": "node experiments/v3/failures.js",
+    "figures": "node experiments/v3/makeFigures.js",
+    "report": "node report/build.js",
+    "checkpoint": "node report/checkpoint/build.js",
+    "serve": "python3 -m http.server 8000"
+  }
+}

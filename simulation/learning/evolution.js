@@ -205,12 +205,15 @@ class EvolutionTrainer {
       const genBest = this.agents.reduce((m, a) => Math.max(m, a.tracker.peakProgress), 0) / ppm;
       const last = this.history[this.history.length - 1];
       return [
-         { label: "Generation", value: String(this.generation) },
+         // Finished generations + 1. this.generation itself also counts a
+         // generation restarted by loadBrain, and the training loops in
+         // experiments/ and tools/ step on it, so it is left as it is.
+         { label: "Generation", value: String(this.history.length + 1) },
          { label: "Alive", value: `${alive} / ${this.agents.length}` },
          { label: "Best this gen", value: `${fmt(genBest)} m` },
          { label: "Best ever", value: `${fmt(this.bestFitness)} m`, hint: "Furthest progress along the road network from the start" },
          { label: "Last gen mean", value: last ? `${fmt(last.mean)} m` : "–" },
-         { label: "Collisions", value: last ? pct(last.causes.collision || 0) : "–" },
+         { label: "Collisions", value: last ? pct(last.causes.collision || 0) : "–", hint: "Share of the last finished generation's cars that crashed" },
          { label: "Mutation σ", value: fmt(this.sigma, 2) },
          { label: "Selection", value: this.cfg.evo.selection },
       ];
@@ -230,7 +233,8 @@ class EvolutionTrainer {
          {
             id: "causes",
             title: "How runs ended (% of cars)",
-            lines: ["collision", "stall", "lost", "timeout"].map((c) => ({
+            // Order picks the palette colour: collision red, timeout (survived) green.
+            lines: ["stall", "timeout", "lost", "collision"].map((c) => ({
                label: c === "lost" ? "No progress" : c[0].toUpperCase() + c.slice(1),
                values: downsample(h.map((x) => 100 * (x.causes[c] || 0))),
             })),

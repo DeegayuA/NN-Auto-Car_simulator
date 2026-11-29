@@ -843,20 +843,32 @@ select.input {
 }
 
 .chip[aria-pressed="true"] .chip-check {
+   position: relative;
    border-color: currentColor;
    background: currentColor;
-   box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.chip[aria-pressed="true"] .chip-check::after {
+   content: "";
+   position: absolute;
+   top: 0.5px;
+   left: 3px;
+   width: 3px;
+   height: 6px;
+   border: solid var(--ink);
+   border-width: 0 1.5px 1.5px 0;
+   transform: rotate(45deg);
 }
 
 .pdf-badge {
    padding: 0 3px;
    border: 1px solid currentColor;
    border-radius: 3px;
-   font-size: 9px;
+   font-size: 10px;
    font-weight: 600;
    line-height: 1.2;
    letter-spacing: 0.02em;
-   opacity: 0.75;
+   opacity: 0.9;
 }
 
 /* Drive: mode picker */
@@ -1669,6 +1681,12 @@ select.input {
 
 .topbar > * {
    pointer-events: auto;
+}
+
+/* The data-source badge is repeated in Map > Current area; here it only took
+   the space the region name needs. */
+.loc-chip > .badge {
+   display: none;
 }
 
 .loc-chip {
@@ -2740,7 +2758,8 @@ select.input {
 
 .keys {
    display: grid;
-   grid-template-columns: auto 1fr;
+   /* A fixed key column, so every shortcut list in the dialog lines up. */
+   grid-template-columns: 12.5rem 1fr;
    gap: var(--s2) var(--s4);
    margin: 0;
    font-size: var(--fs-sm);

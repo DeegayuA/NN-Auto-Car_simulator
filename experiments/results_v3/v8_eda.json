@@ -1,0 +1,3643 @@
+{
+ "meta": {
+  "wallSeconds": 45.48,
+  "cpuSeconds": 30.4,
+  "command": "node experiments/v3/eda.js",
+  "node": "v24.22.2",
+  "seeds": {
+   "context": 2026,
+   "randomNetwork": 11,
+   "permutations": 36570
+  },
+  "sources": {
+   "app": [
+    "utils/mathOps.js",
+    "utils/geometry.js",
+    "utils/spatialGrid.js",
+    "utils/nodeGraph.js",
+    "utils/pathfinder.js",
+    "utils/osmImporter.js",
+    "utils/geocoder.js",
+    "maps/presets.js",
+    "core/config.js",
+    "ui/theme.js",
+    "simulation/simulationWorld.js",
+    "simulation/brainModel.js",
+    "simulation/lidarArray.js",
+    "simulation/steeringModule.js",
+    "simulation/autonomousVehicle.js",
+    "simulation/drivingTask.js",
+    "simulation/autopilot.js",
+    "simulation/baselines.js",
+    "simulation/learning/common.js",
+    "simulation/learning/evolution.js",
+    "simulation/learning/imitation.js",
+    "simulation/learning/dqn.js",
+    "simulation/learning/modes.js"
+   ],
+   "maps": [
+    "maps/bundled/kadawatha.js",
+    "maps/bundled/colombo.js"
+   ],
+   "harness": [
+    "experiments/v3/harness.js",
+    "experiments/harness/stats.js",
+    "tests/headless.js"
+   ],
+   "results": [
+    "experiments/results_v3/v0_world.json",
+    "experiments/results_v3/v1_baselines.json",
+    "experiments/results_v3/v4_heldout.json"
+   ],
+   "milestone1": "Milestone 1: Project Definition Document, section 2 (the border count)"
+  }
+ },
+ "checks": {
+  "v0World": [
+   {
+    "name": "nodes",
+    "eda": 5432,
+    "v0": 5432,
+    "ok": true
+   },
+   {
+    "name": "segments",
+    "eda": 5671,
+    "v0": 5671,
+    "ok": true
+   },
+   {
+    "name": "roadKm",
+    "eda": 230.76,
+    "v0": 230.76,
+    "ok": true
+   },
+   {
+    "name": "junctions",
+    "eda": 1113,
+    "v0": 1113,
+    "ok": true
+   },
+   {
+    "name": "deadEnds",
+    "eda": 717,
+    "v0": 717,
+    "ok": true
+   },
+   {
+    "name": "oneWaySegments",
+    "eda": 523,
+    "v0": 523,
+    "ok": true
+   },
+   {
+    "name": "borderSegments",
+    "eda": 36622,
+    "v0": 36622,
+    "ok": true
+   },
+   {
+    "name": "buildings",
+    "eda": 3943,
+    "v0": 3943,
+    "ok": true
+   }
+  ],
+  "v1Reproduced": {
+   "FSM (tuned)": {
+    "runs": 20,
+    "identical": 20
+   },
+   "Autopilot (privileged)": {
+    "runs": 20,
+    "identical": 20
+   },
+   "Random network": {
+    "runs": 20,
+    "identical": 20
+   }
+  },
+  "borderCuts": {
+   "asBuiltMinusCuts": 35497,
+   "globalUnionPerSurface": 35497,
+   "ok": true
+  },
+  "allOk": true
+ },
+ "preprocessing": {
+  "method": [
+   "Raw counts are of the bundled extract (maps/bundled/kadawatha.js), which the app's Overpass import (OsmImporter.toCompact) has already cut down to drivable roads, buildings, rails and land-use areas with whitelisted tags; road km there counts whole ways, including the parts beyond the clip circle.",
+   "Post-import counts come from the app's own OsmImporter.buildMapData and SimulationWorld.build (Milestone 1 defaults), as experiments/v3/harness.js builds the world.",
+   "The intermediate counts (clipped and merged nodes, the graph before and after the near-miss repair, the components before the largest one is kept) are observed during one buildMapData call by wrapping SpatialGrid from outside (see observeImport); nothing is recomputed and no source is edited. The kept component is checked against the imported graph."
+  ],
+  "parameters": {
+   "pixelsPerMetre": {
+    "value": 10,
+    "at": "core/config.js:76",
+    "unit": "px/m"
+   },
+   "clipFactor": {
+    "value": 1.2,
+    "at": "utils/osmImporter.js:66",
+    "unit": "x area radius",
+    "note": "road segments passing within this circle are kept, one node past the rim"
+   },
+   "nodeMergeM": {
+    "value": 1.5,
+    "at": "utils/osmImporter.js:63",
+    "unit": "m",
+    "note": "OSM nodes this close are fused, only when they share a road level"
+   },
+   "mergeGridM": {
+    "value": 64,
+    "at": "utils/osmImporter.js:282",
+    "unit": "m",
+    "note": "spatial grid cell of the node merge and the near-miss repair"
+   },
+   "simplifyM": {
+    "value": 1.5,
+    "at": "utils/osmImporter.js:62",
+    "unit": "m",
+    "note": "Douglas-Peucker tolerance; junctions always survive"
+   },
+   "nearMissSnapM": {
+    "value": 8,
+    "at": "utils/osmImporter.js:64",
+    "unit": "m",
+    "note": "a dead end this close to a road it does not touch is joined to it"
+   },
+   "nearMissNodeSnapM": {
+    "value": 2,
+    "at": "utils/osmImporter.js:428",
+    "unit": "m",
+    "note": "the join goes to the other road's node when one is this close, else the road is split"
+   },
+   "nearMissRimShare": {
+    "value": 0.97,
+    "at": "utils/osmImporter.js:431",
+    "unit": "x clip radius",
+    "note": "dead ends beyond this are cut by the clip circle and left alone"
+   },
+   "largestComponent": {
+    "value": null,
+    "at": "utils/osmImporter.js:363",
+    "rule": "only the largest connected component (by node count) is kept; an anchor point overrides this, the bundled maps use none"
+   },
+   "minSegments": {
+    "value": 5,
+    "at": "utils/osmImporter.js:67",
+    "unit": "segments",
+    "note": "fewer and the import fails"
+   },
+   "buildingMarginM": {
+    "value": 150,
+    "at": "utils/osmImporter.js:65",
+    "unit": "m",
+    "note": "buildings whose centroid lies further outside the road bounds are dropped"
+   },
+   "roadWidthM": {
+    "value": 10,
+    "at": "core/config.js:78",
+    "unit": "m",
+    "note": "uniform road width (Milestone 1)"
+   },
+   "minRoadWidthCarWidths": {
+    "value": 2.2,
+    "at": "simulation/simulationWorld.js:49",
+    "unit": "x car width",
+    "note": "envelope width = max(this x car width, road width) x px per metre"
+   },
+   "envelopeRoundness": {
+    "value": 8,
+    "at": "simulation/simulationWorld.js:158",
+    "unit": "steps per half circle",
+    "note": "each envelope is a stadium of 2 x (steps + 1) vertices"
+   },
+   "geometryCellM": {
+    "value": 500,
+    "at": "simulation/simulationWorld.js:12",
+    "unit": "m",
+    "note": "border union is built and clipped per square cell of this side"
+   },
+   "stubM": {
+    "value": 22,
+    "at": "simulation/simulationWorld.js:227",
+    "unit": "m",
+    "note": "ramp-join stubs: each surface runs on this far onto the other level's road"
+   },
+   "borderGridPx": {
+    "value": 256,
+    "at": "simulation/simulationWorld.js:26",
+    "unit": "px",
+    "note": "spatial grid cell of the border index used by LiDAR and collision"
+   },
+   "routeGridPx": {
+    "value": 256,
+    "at": "utils/pathfinder.js:85",
+    "unit": "px",
+    "note": "spatial grid cell of the route field's segment and node indexes"
+   }
+  },
+  "raw": {
+   "source": "bundle",
+   "fetchedAt": "2026-09-27T15:47:25.275Z",
+   "centre": {
+    "lat": 7.0020731,
+    "lon": 79.9516883
+   },
+   "radiusM": 2400,
+   "includeService": false,
+   "nodes": 25818,
+   "ways": 5064,
+   "roadWays": 1114,
+   "buildingWays": 3943,
+   "railWays": 0,
+   "areaWays": 7,
+   "roadNodes": 8155,
+   "roadKmWholeWays": 250.43,
+   "roadWaysByHighway": {
+    "residential": {
+     "ways": 618,
+     "km": 132.469
+    },
+    "living_street": {
+     "ways": 314,
+     "km": 35.567
+    },
+    "primary": {
+     "ways": 38,
+     "km": 20.625
+    },
+    "tertiary": {
+     "ways": 37,
+     "km": 20.623
+    },
+    "trunk": {
+     "ways": 26,
+     "km": 19.113
+    },
+    "unclassified": {
+     "ways": 25,
+     "km": 5.719
+    },
+    "motorway": {
+     "ways": 20,
+     "km": 13.024
+    },
+    "primary_link": {
+     "ways": 15,
+     "km": 0.223
+    },
+    "motorway_link": {
+     "ways": 11,
+     "km": 2.194
+    },
+    "secondary_link": {
+     "ways": 4,
+     "km": 0.63
+    },
+    "trunk_link": {
+     "ways": 4,
+     "km": 0.109
+    },
+    "tertiary_link": {
+     "ways": 1,
+     "km": 0.127
+    },
+    "secondary": {
+     "ways": 1,
+     "km": 0.009
+    }
+   },
+   "tagCoverage": {
+    "maxspeed": {
+     "ways": 419,
+     "share": 0.3761
+    },
+    "maxspeedNumeric": {
+     "ways": 419,
+     "share": 0.3761
+    },
+    "oneway": {
+     "ways": 97,
+     "share": 0.0871
+    },
+    "onewayYes": {
+     "ways": 97,
+     "share": 0.0871
+    },
+    "roundabout": {
+     "ways": 1,
+     "share": 0.0009
+    },
+    "name": {
+     "ways": 203,
+     "share": 0.1822
+    },
+    "ref": {
+     "ways": 85,
+     "share": 0.0763
+    },
+    "bridge": {
+     "ways": 24,
+     "share": 0.0215
+    },
+    "tunnel": {
+     "ways": 1,
+     "share": 0.0009
+    },
+    "layer": {
+     "ways": 47,
+     "share": 0.0422
+    },
+    "bridgeTunnelOrLayer": {
+     "ways": 47,
+     "share": 0.0422
+    },
+    "lanes": {
+     "ways": 108,
+     "share": 0.0969
+    }
+   }
+  },
+  "funnel": [
+   {
+    "stage": "road ways in the extract",
+    "ways": 1114,
+    "nodes": 8155,
+    "km": 250.43
+   },
+   {
+    "stage": "clipped to 1.2 x the 2400 m radius = 2.88 km",
+    "nodes": 7438,
+    "removed": 717
+   },
+   {
+    "stage": "nodes closer than 1.5 m fused",
+    "nodes": 7436,
+    "removed": 2
+   },
+   {
+    "stage": "simplified (Douglas-Peucker 1.5 m), split at shared nodes, duplicate edges dropped",
+    "nodes": 5572,
+    "segments": 5795,
+    "removed": 1864
+   },
+   {
+    "stage": "near-miss junctions joined (dead end within 8 m of another road)",
+    "nodes": 5578,
+    "segments": 5810,
+    "joins": 9
+   },
+   {
+    "stage": "largest connected component kept",
+    "nodes": 5432,
+    "segments": 5671,
+    "km": 230.76,
+    "removedNodes": 146,
+    "removedSegments": 139
+   }
+  ],
+  "imported": {
+   "nodes": 5432,
+   "segments": 5671,
+   "roadKm": 230.76,
+   "osmWays": 1093,
+   "junctions": 1113,
+   "deadEnds": 717,
+   "degreeHistogram": {
+    "1": 717,
+    "2": 3602,
+    "3": 1033,
+    "4": 79,
+    "6": 1
+   },
+   "components": {
+    "beforeCut": 9,
+    "kept": {
+     "nodes": 5432,
+     "segments": 5671,
+     "km": 230.758
+    },
+    "dropped": {
+     "components": 8,
+     "nodes": 146,
+     "segments": 139,
+     "km": 5.012,
+     "each": [
+      {
+       "nodes": 66,
+       "segments": 65,
+       "km": 2.285
+      },
+      {
+       "nodes": 21,
+       "segments": 20,
+       "km": 0.514
+      },
+      {
+       "nodes": 18,
+       "segments": 17,
+       "km": 0.435
+      },
+      {
+       "nodes": 14,
+       "segments": 14,
+       "km": 0.448
+      },
+      {
+       "nodes": 11,
+       "segments": 10,
+       "km": 0.534
+      },
+      {
+       "nodes": 9,
+       "segments": 8,
+       "km": 0.491
+      },
+      {
+       "nodes": 4,
+       "segments": 3,
+       "km": 0.156
+      },
+      {
+       "nodes": 3,
+       "segments": 2,
+       "km": 0.151
+      }
+     ]
+    }
+   },
+   "mergedNodes": 2,
+   "nearMissJoins": {
+    "total": 9,
+    "splittingTheOtherRoad": 6,
+    "atAnExistingNode": 3
+   },
+   "oneWay": {
+    "segments": 523,
+    "km": 32.073
+   },
+   "speedTaggedSegments": 3178,
+   "rampSegments": 119,
+   "levelsAsMapped": {
+    "0": {
+     "segments": 5602,
+     "km": 223.812
+    },
+    "1": {
+     "segments": 68,
+     "km": 6.902
+    },
+    "-1": {
+     "segments": 1,
+     "km": 0.044
+    }
+   },
+   "surfacesAfterSeparation": {
+    "0": {
+     "segments": 5487,
+     "km": 217.098
+    },
+    "1": {
+     "segments": 170,
+     "km": 12.456
+    },
+    "2": {
+     "segments": 10,
+     "km": 0.952
+    },
+    "3": {
+     "segments": 3,
+     "km": 0.208
+    },
+    "-1": {
+     "segments": 1,
+     "km": 0.044
+    }
+   },
+   "liftedSegments": 119,
+   "liftedByClass": {
+    "trunk (one-way)": {
+     "segments": 78,
+     "km": 4.441
+    },
+    "motorway (one-way)": {
+     "segments": 3,
+     "km": 0.855
+    },
+    "residential": {
+     "segments": 11,
+     "km": 0.826
+    },
+    "living_street": {
+     "segments": 7,
+     "km": 0.289
+    },
+    "motorway_link (one-way)": {
+     "segments": 5,
+     "km": 0.201
+    },
+    "tertiary": {
+     "segments": 7,
+     "km": 0.193
+    },
+    "tertiary (one-way)": {
+     "segments": 4,
+     "km": 0.159
+    },
+    "primary (one-way)": {
+     "segments": 1,
+     "km": 0.147
+    },
+    "unclassified": {
+     "segments": 1,
+     "km": 0.102
+    },
+    "primary": {
+     "segments": 2,
+     "km": 0.008
+    }
+   },
+   "envelopeWidthPx": [
+    100
+   ],
+   "borderSegments": 36622,
+   "buildings": 3943,
+   "areas": 7,
+   "rails": 0,
+   "streetLabels": 205
+  },
+  "borders": {
+   "asBuilt": 36622,
+   "km": 454.09,
+   "byLevel": {
+    "0": 34215,
+    "1": 2011,
+    "2": 310,
+    "3": 60,
+    "-1": 26
+   },
+   "milestone1Reported": 33487,
+   "steps": [
+    {
+     "stage": "one union per mapped OSM level, ramp-join stubs included (the Milestone 1 world)",
+     "segments": 33486,
+     "surfaces": 3,
+     "stubs": 86
+    },
+    {
+     "stage": "overlapping roads that do not meet lifted onto surfaces of their own (119 segments; simulation/simulationWorld.js:290)",
+     "segments": 35497,
+     "surfaces": 5,
+     "stubs": 275,
+     "added": 2011
+    },
+    {
+     "stage": "union built per 500 m geometry cell and clipped to it (simulation/simulationWorld.js:139)",
+     "segments": 36622,
+     "cellEdgeCuts": 1125,
+     "added": 1125
+    }
+   ],
+   "explanation": "Milestone 1 reported 33,487 road-border segments. The same envelope union taken once per mapped OSM level (bridges and tunnels apart, ramp-join stubs included) gives 33,486 here, 1 from the reported value, so the map and the envelopes are unchanged. Two later changes to the world builder make the 36,622: road segments whose surface overlaps a road they do not meet (the halves of dual carriageways, bridge approaches) are lifted onto surfaces of their own (119 segments; 3 mapped levels become 5 surfaces), adding 2,011 border segments where envelopes no longer merge; and the union is computed per 500 m geometry cell and clipped to it, so that loading more map only redoes the cells it touches, which cuts every border crossing a cell edge (1,125 cuts).",
+   "method": "Global unions use the app's own GeoEnvelope and GeoPolygon.union on the world's segments; cell cuts are counted as half the border endpoints that lie on a cell edge."
+  }
+ },
+ "network": {
+  "method": "Both cities through the app's own import (OsmImporter.buildMapData, Milestone 1 defaults, same 2,400 m radius); levels are as mapped in OSM. Kadawatha's graph is the one observed in the preprocessing section.",
+  "kadawatha": {
+   "name": "Kadawatha",
+   "centre": {
+    "lat": 7.0020731,
+    "lon": 79.9516883
+   },
+   "radiusM": 2400,
+   "fetchedAt": "2026-09-27T15:47:25.275Z",
+   "nodes": 5432,
+   "segments": 5671,
+   "roadKm": 230.76,
+   "segmentLengthM": {
+    "histogram": [
+     {
+      "from": 0,
+      "to": 2,
+      "n": 1,
+      "share": 0.0002
+     },
+     {
+      "from": 2,
+      "to": 5,
+      "n": 175,
+      "share": 0.0309
+     },
+     {
+      "from": 5,
+      "to": 10,
+      "n": 564,
+      "share": 0.0995
+     },
+     {
+      "from": 10,
+      "to": 20,
+      "n": 1041,
+      "share": 0.1836
+     },
+     {
+      "from": 20,
+      "to": 50,
+      "n": 2313,
+      "share": 0.4079
+     },
+     {
+      "from": 50,
+      "to": 100,
+      "n": 1260,
+      "share": 0.2222
+     },
+     {
+      "from": 100,
+      "to": 200,
+      "n": 277,
+      "share": 0.0488
+     },
+     {
+      "from": 200,
+      "to": 500,
+      "n": 37,
+      "share": 0.0065
+     },
+     {
+      "from": 500,
+      "to": null,
+      "n": 3,
+      "share": 0.0005
+     }
+    ],
+    "n": 5671,
+    "mean": 40.69,
+    "sd": 38.68,
+    "se": 0.51,
+    "min": 1.78,
+    "q1": 16.8,
+    "median": 31,
+    "q3": 53.61,
+    "max": 659.44,
+    "p05": 5.92,
+    "p95": 103.63
+   },
+   "turnAtDegree2Deg": {
+    "nodes": 3602,
+    "histogram": [
+     {
+      "from": 0,
+      "to": 5,
+      "n": 235,
+      "share": 0.0652
+     },
+     {
+      "from": 5,
+      "to": 15,
+      "n": 1244,
+      "share": 0.3454
+     },
+     {
+      "from": 15,
+      "to": 30,
+      "n": 1081,
+      "share": 0.3001
+     },
+     {
+      "from": 30,
+      "to": 45,
+      "n": 580,
+      "share": 0.161
+     },
+     {
+      "from": 45,
+      "to": 60,
+      "n": 247,
+      "share": 0.0686
+     },
+     {
+      "from": 60,
+      "to": 90,
+      "n": 192,
+      "share": 0.0533
+     },
+     {
+      "from": 90,
+      "to": 135,
+      "n": 21,
+      "share": 0.0058
+     },
+     {
+      "from": 135,
+      "to": null,
+      "n": 2,
+      "share": 0.0006
+     }
+    ],
+    "shareOver15": 0.5894,
+    "shareOver45": 0.1283,
+    "n": 3602,
+    "mean": 24,
+    "sd": 18.8,
+    "se": 0.3,
+    "min": 0,
+    "q1": 10.2,
+    "median": 18.2,
+    "q3": 32.9,
+    "max": 139.7,
+    "p05": 4.4,
+    "p95": 62.9
+   },
+   "degreeHistogram": {
+    "1": 717,
+    "2": 3602,
+    "3": 1033,
+    "4": 79,
+    "6": 1
+   },
+   "junctions": 1113,
+   "deadEnds": 717,
+   "deadEndShare": {
+    "ofNodes": 0.132,
+    "ofJunctionsAndDeadEnds": 0.3918
+   },
+   "junctionToJunctionM": {
+    "links": 1352,
+    "histogram": [
+     {
+      "from": 0,
+      "to": 25,
+      "n": 224,
+      "share": 0.1657
+     },
+     {
+      "from": 25,
+      "to": 50,
+      "n": 245,
+      "share": 0.1812
+     },
+     {
+      "from": 50,
+      "to": 100,
+      "n": 379,
+      "share": 0.2803
+     },
+     {
+      "from": 100,
+      "to": 200,
+      "n": 337,
+      "share": 0.2493
+     },
+     {
+      "from": 200,
+      "to": 400,
+      "n": 129,
+      "share": 0.0954
+     },
+     {
+      "from": 400,
+      "to": 800,
+      "n": 38,
+      "share": 0.0281
+     },
+     {
+      "from": 800,
+      "to": null,
+      "n": 0,
+      "share": 0
+     }
+    ],
+    "n": 1352,
+    "mean": 104.9,
+    "sd": 105.9,
+    "se": 2.9,
+    "min": 3.4,
+    "q1": 38,
+    "median": 73,
+    "q3": 135.1,
+    "max": 793.7,
+    "p05": 9.5,
+    "p95": 306.3
+   },
+   "linksByEnds": {
+    "junctionToJunction": 1352,
+    "junctionToDeadEnd": 717,
+    "deadEndToDeadEnd": 0
+   },
+   "kmByClass": {
+    "residential": {
+     "segments": 3313,
+     "km": 129.387
+    },
+    "living_street": {
+     "segments": 935,
+     "km": 34.727
+    },
+    "tertiary": {
+     "segments": 484,
+     "km": 18.065
+    },
+    "primary": {
+     "segments": 372,
+     "km": 15.74
+    },
+    "motorway": {
+     "segments": 145,
+     "km": 15.217
+    },
+    "trunk": {
+     "segments": 251,
+     "km": 11.932
+    },
+    "unclassified": {
+     "segments": 148,
+     "km": 5.052
+    },
+    "secondary": {
+     "segments": 23,
+     "km": 0.639
+    }
+   },
+   "kmBySpeedLimitKmh": {
+    "10": {
+     "segments": 4,
+     "km": 0.148
+    },
+    "15": {
+     "segments": 21,
+     "km": 0.671
+    },
+    "20": {
+     "segments": 983,
+     "km": 36.787
+    },
+    "30": {
+     "segments": 1842,
+     "km": 73.582
+    },
+    "40": {
+     "segments": 2088,
+     "km": 77.288
+    },
+    "50": {
+     "segments": 121,
+     "km": 4.346
+    },
+    "60": {
+     "segments": 352,
+     "km": 15.864
+    },
+    "70": {
+     "segments": 182,
+     "km": 9.05
+    },
+    "100": {
+     "segments": 78,
+     "km": 13.024
+    }
+   },
+   "speedTaggedShare": 0.5604,
+   "oneWay": {
+    "segments": 523,
+    "km": 32.073,
+    "shareOfKm": 0.139
+   },
+   "gradeSeparated": {
+    "raised": {
+     "segments": 68,
+     "km": 6.902
+    },
+    "sunk": {
+     "segments": 1,
+     "km": 0.044
+    },
+    "byLevel": {
+     "0": {
+      "segments": 5602,
+      "km": 223.812
+     },
+     "1": {
+      "segments": 68,
+      "km": 6.902
+     },
+     "-1": {
+      "segments": 1,
+      "km": 0.044
+     }
+    }
+   },
+   "area": {
+    "convexHullKm2": 23.542,
+    "clipCircleKm2": 26.058
+   },
+   "density": {
+    "roadKmPerKm2": 9.8,
+    "junctionsPerKm2": 47.3,
+    "deadEndsPerKm2": 30.5
+   }
+  },
+  "colombo": {
+   "name": "Colombo Fort",
+   "centre": {
+    "lat": 6.9343455,
+    "lon": 79.84482
+   },
+   "radiusM": 2400,
+   "fetchedAt": "2026-09-27T15:47:49.560Z",
+   "nodes": 2193,
+   "segments": 2550,
+   "roadKm": 129.7,
+   "segmentLengthM": {
+    "histogram": [
+     {
+      "from": 0,
+      "to": 2,
+      "n": 5,
+      "share": 0.002
+     },
+     {
+      "from": 2,
+      "to": 5,
+      "n": 58,
+      "share": 0.0227
+     },
+     {
+      "from": 5,
+      "to": 10,
+      "n": 283,
+      "share": 0.111
+     },
+     {
+      "from": 10,
+      "to": 20,
+      "n": 501,
+      "share": 0.1965
+     },
+     {
+      "from": 20,
+      "to": 50,
+      "n": 834,
+      "share": 0.3271
+     },
+     {
+      "from": 50,
+      "to": 100,
+      "n": 528,
+      "share": 0.2071
+     },
+     {
+      "from": 100,
+      "to": 200,
+      "n": 273,
+      "share": 0.1071
+     },
+     {
+      "from": 200,
+      "to": 500,
+      "n": 65,
+      "share": 0.0255
+     },
+     {
+      "from": 500,
+      "to": null,
+      "n": 3,
+      "share": 0.0012
+     }
+    ],
+    "n": 2550,
+    "mean": 50.86,
+    "sd": 62,
+    "se": 1.23,
+    "min": 1.69,
+    "q1": 14.73,
+    "median": 31.9,
+    "q3": 65.62,
+    "max": 1278.5,
+    "p05": 6.53,
+    "p95": 160.32
+   },
+   "turnAtDegree2Deg": {
+    "nodes": 1297,
+    "histogram": [
+     {
+      "from": 0,
+      "to": 5,
+      "n": 202,
+      "share": 0.1557
+     },
+     {
+      "from": 5,
+      "to": 15,
+      "n": 493,
+      "share": 0.3801
+     },
+     {
+      "from": 15,
+      "to": 30,
+      "n": 350,
+      "share": 0.2699
+     },
+     {
+      "from": 30,
+      "to": 45,
+      "n": 164,
+      "share": 0.1264
+     },
+     {
+      "from": 45,
+      "to": 60,
+      "n": 55,
+      "share": 0.0424
+     },
+     {
+      "from": 60,
+      "to": 90,
+      "n": 23,
+      "share": 0.0177
+     },
+     {
+      "from": 90,
+      "to": 135,
+      "n": 10,
+      "share": 0.0077
+     },
+     {
+      "from": 135,
+      "to": null,
+      "n": 0,
+      "share": 0
+     }
+    ],
+    "shareOver15": 0.4641,
+    "shareOver45": 0.0678,
+    "n": 1297,
+    "mean": 18.6,
+    "sd": 16.4,
+    "se": 0.5,
+    "min": 0,
+    "q1": 6.9,
+    "median": 13.6,
+    "q3": 25.5,
+    "max": 107.3,
+    "p05": 1.8,
+    "p95": 49.3
+   },
+   "degreeHistogram": {
+    "1": 150,
+    "2": 1297,
+    "3": 631,
+    "4": 112,
+    "5": 3
+   },
+   "junctions": 746,
+   "deadEnds": 150,
+   "deadEndShare": {
+    "ofNodes": 0.0684,
+    "ofJunctionsAndDeadEnds": 0.1674
+   },
+   "junctionToJunctionM": {
+    "links": 1103,
+    "histogram": [
+     {
+      "from": 0,
+      "to": 25,
+      "n": 259,
+      "share": 0.2348
+     },
+     {
+      "from": 25,
+      "to": 50,
+      "n": 233,
+      "share": 0.2112
+     },
+     {
+      "from": 50,
+      "to": 100,
+      "n": 282,
+      "share": 0.2557
+     },
+     {
+      "from": 100,
+      "to": 200,
+      "n": 199,
+      "share": 0.1804
+     },
+     {
+      "from": 200,
+      "to": 400,
+      "n": 105,
+      "share": 0.0952
+     },
+     {
+      "from": 400,
+      "to": 800,
+      "n": 22,
+      "share": 0.0199
+     },
+     {
+      "from": 800,
+      "to": null,
+      "n": 3,
+      "share": 0.0027
+     }
+    ],
+    "n": 1103,
+    "mean": 92.5,
+    "sd": 109.1,
+    "se": 3.3,
+    "min": 1.7,
+    "q1": 26.5,
+    "median": 58.7,
+    "q3": 120.3,
+    "max": 1160.3,
+    "p05": 7.8,
+    "p95": 285.8
+   },
+   "linksByEnds": {
+    "junctionToJunction": 1103,
+    "junctionToDeadEnd": 150,
+    "deadEndToDeadEnd": 0
+   },
+   "kmByClass": {
+    "residential": {
+     "segments": 710,
+     "km": 38.565
+    },
+    "primary": {
+     "segments": 578,
+     "km": 26.16
+    },
+    "secondary": {
+     "segments": 299,
+     "km": 17.438
+    },
+    "tertiary": {
+     "segments": 342,
+     "km": 16.504
+    },
+    "trunk": {
+     "segments": 347,
+     "km": 15.055
+    },
+    "unclassified": {
+     "segments": 247,
+     "km": 14.806
+    },
+    "living_street": {
+     "segments": 27,
+     "km": 1.176
+    }
+   },
+   "kmBySpeedLimitKmh": {
+    "10": {
+     "segments": 10,
+     "km": 0.2
+    },
+    "20": {
+     "segments": 24,
+     "km": 1.093
+    },
+    "25": {
+     "segments": 4,
+     "km": 0.09
+    },
+    "30": {
+     "segments": 385,
+     "km": 22.519
+    },
+    "40": {
+     "segments": 921,
+     "km": 48.067
+    },
+    "50": {
+     "segments": 486,
+     "km": 25.811
+    },
+    "60": {
+     "segments": 692,
+     "km": 31.523
+    },
+    "70": {
+     "segments": 28,
+     "km": 0.401
+    }
+   },
+   "speedTaggedShare": 0.7518,
+   "oneWay": {
+    "segments": 1404,
+    "km": 65.171,
+    "shareOfKm": 0.5025
+   },
+   "gradeSeparated": {
+    "raised": {
+     "segments": 61,
+     "km": 2.47
+    },
+    "sunk": {
+     "segments": 2,
+     "km": 0.026
+    },
+    "byLevel": {
+     "0": {
+      "segments": 2487,
+      "km": 127.208
+     },
+     "1": {
+      "segments": 47,
+      "km": 1.726
+     },
+     "2": {
+      "segments": 14,
+      "km": 0.744
+     },
+     "-1": {
+      "segments": 2,
+      "km": 0.026
+     }
+    }
+   },
+   "area": {
+    "convexHullKm2": 16.72,
+    "clipCircleKm2": 26.058
+   },
+   "density": {
+    "roadKmPerKm2": 7.76,
+    "junctionsPerKm2": 44.6,
+    "deadEndsPerKm2": 9
+   }
+  }
+ },
+ "poses": {
+  "method": [
+   "Each pose is set as the task's start (DrivingTask.setStart, Milestone 1 defaults), which draws the route the start heading follows. Road class and speed limit are those of the route's first segment; roadRank is ROAD_CLASSES rank (0 motorway ... 7 service). At a junction pose this class can differ from v0_world.json's highway field, which takes the first segment touching the node (T30: residential there, tertiary here).",
+   "distToJunctionM: road distance along that route to the first node of degree >= 3 after the pose. junctionsWithin500m: nodes of degree >= 3 within 500 m of road distance in any direction (the task's two-way distance field), the pose itself excluded. turningWithin300mDeg: sum of absolute heading changes at the route's nodes within its first 300 m.",
+   "Correlations use the 40 test poses and the per-pose means of v4_heldout.json (config.testPoses order); rho is Spearman's (mid-ranks), p a two-sided permutation p-value (10000 permutations, seed 36570), pHolm the Holm adjustment over all 15 tests. \"GA roulette - FSM (tuned)\" is the per-pose difference of the two."
+  ],
+  "validation": {
+   "poses": 20,
+   "highway": {
+    "primary": 2,
+    "residential": 14,
+    "unclassified": 2,
+    "tertiary": 2
+   },
+   "roadRank": {
+    "n": 20,
+    "mean": 4.6,
+    "sd": 0.9,
+    "se": 0.2,
+    "min": 2,
+    "q1": 5,
+    "median": 5,
+    "q3": 5,
+    "max": 5,
+    "p05": 2,
+    "p95": 5
+   },
+   "speedLimitKmh": {
+    "n": 20,
+    "mean": 41,
+    "sd": 7.9,
+    "se": 1.8,
+    "min": 30,
+    "q1": 40,
+    "median": 40,
+    "q3": 40,
+    "max": 60,
+    "p05": 30,
+    "p95": 60
+   },
+   "distToJunctionM": {
+    "n": 20,
+    "mean": 106.7,
+    "sd": 83.4,
+    "se": 18.6,
+    "min": 12.5,
+    "q1": 48.1,
+    "median": 83.8,
+    "q3": 145.2,
+    "max": 359.7,
+    "p05": 22.5,
+    "p95": 207.4
+   },
+   "junctionsWithin500m": {
+    "n": 20,
+    "mean": 22,
+    "sd": 16.4,
+    "se": 3.7,
+    "min": 5,
+    "q1": 10.5,
+    "median": 18,
+    "q3": 25.5,
+    "max": 63,
+    "p05": 6.9,
+    "p95": 55.4
+   },
+   "turningWithin300mDeg": {
+    "n": 20,
+    "mean": 252.9,
+    "sd": 141.2,
+    "se": 31.6,
+    "min": 67.4,
+    "q1": 171.3,
+    "median": 219.3,
+    "q3": 275.5,
+    "max": 592,
+    "p05": 114.4,
+    "p95": 567.8
+   }
+  },
+  "test": {
+   "poses": 40,
+   "highway": {
+    "residential": 29,
+    "tertiary": 7,
+    "primary": 3,
+    "unclassified": 1
+   },
+   "roadRank": {
+    "n": 40,
+    "mean": 4.6,
+    "sd": 0.8,
+    "se": 0.1,
+    "min": 2,
+    "q1": 4.8,
+    "median": 5,
+    "q3": 5,
+    "max": 5,
+    "p05": 2,
+    "p95": 5
+   },
+   "speedLimitKmh": {
+    "n": 40,
+    "mean": 35.5,
+    "sd": 6.8,
+    "se": 1.1,
+    "min": 20,
+    "q1": 30,
+    "median": 35,
+    "q3": 40,
+    "max": 50,
+    "p05": 30,
+    "p95": 50
+   },
+   "distToJunctionM": {
+    "n": 40,
+    "mean": 94.8,
+    "sd": 89.8,
+    "se": 14.2,
+    "min": 6.7,
+    "q1": 30.9,
+    "median": 66.7,
+    "q3": 118.6,
+    "max": 405.6,
+    "p05": 20.3,
+    "p95": 271.1
+   },
+   "junctionsWithin500m": {
+    "n": 40,
+    "mean": 17.4,
+    "sd": 9.4,
+    "se": 1.5,
+    "min": 3,
+    "q1": 8.8,
+    "median": 17.5,
+    "q3": 25,
+    "max": 41,
+    "p05": 5.9,
+    "p95": 34.1
+   },
+   "turningWithin300mDeg": {
+    "n": 40,
+    "mean": 163.9,
+    "sd": 84.2,
+    "se": 13.3,
+    "min": 38.5,
+    "q1": 117.6,
+    "median": 140.9,
+    "q3": 193.6,
+    "max": 420.1,
+    "p05": 70.1,
+    "p95": 336.3
+   }
+  },
+  "correlations": {
+   "FSM (tuned)": {
+    "roadRank": {
+     "n": 40,
+     "rho": -0.007,
+     "p": 0.9694,
+     "pHolm": 1
+    },
+    "speedLimitKmh": {
+     "n": 40,
+     "rho": 0.277,
+     "p": 0.079,
+     "pHolm": 0.79
+    },
+    "distToJunctionM": {
+     "n": 40,
+     "rho": 0.249,
+     "p": 0.1246,
+     "pHolm": 0.948
+    },
+    "junctionsWithin500m": {
+     "n": 40,
+     "rho": -0.512,
+     "p": 0.0005,
+     "pHolm": 0.0075
+    },
+    "turningWithin300mDeg": {
+     "n": 40,
+     "rho": -0.101,
+     "p": 0.53,
+     "pHolm": 1
+    }
+   },
+   "GA roulette (Milestone 1)": {
+    "roadRank": {
+     "n": 40,
+     "rho": -0.45,
+     "p": 0.0044,
+     "pHolm": 0.0572
+    },
+    "speedLimitKmh": {
+     "n": 40,
+     "rho": 0.375,
+     "p": 0.0189,
+     "pHolm": 0.2079
+    },
+    "distToJunctionM": {
+     "n": 40,
+     "rho": 0.07,
+     "p": 0.6597,
+     "pHolm": 1
+    },
+    "junctionsWithin500m": {
+     "n": 40,
+     "rho": -0.252,
+     "p": 0.1185,
+     "pHolm": 0.948
+    },
+    "turningWithin300mDeg": {
+     "n": 40,
+     "rho": -0.478,
+     "p": 0.002,
+     "pHolm": 0.028
+    }
+   },
+   "GA roulette - FSM (tuned)": {
+    "roadRank": {
+     "n": 40,
+     "rho": -0.281,
+     "p": 0.0801,
+     "pHolm": 0.79
+    },
+    "speedLimitKmh": {
+     "n": 40,
+     "rho": -0.03,
+     "p": 0.8549,
+     "pHolm": 1
+    },
+    "distToJunctionM": {
+     "n": 40,
+     "rho": -0.183,
+     "p": 0.2599,
+     "pHolm": 1
+    },
+    "junctionsWithin500m": {
+     "n": 40,
+     "rho": 0.383,
+     "p": 0.0145,
+     "pHolm": 0.174
+    },
+    "turningWithin300mDeg": {
+     "n": 40,
+     "rho": -0.122,
+     "p": 0.4497,
+     "pHolm": 1
+    }
+   }
+  },
+  "poses": [
+   {
+    "id": "V1",
+    "set": "val",
+    "degree": 2,
+    "highway": "primary",
+    "roadRank": 2,
+    "speedLimitKmh": 60,
+    "distToJunctionM": 82.1,
+    "junctionsWithin500m": 63,
+    "turningWithin300mDeg": 278.3,
+    "routeM": 2999.3
+   },
+   {
+    "id": "V2",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 116.6,
+    "junctionsWithin500m": 9,
+    "turningWithin300mDeg": 206,
+    "routeM": 2999.8
+   },
+   {
+    "id": "V3",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 97.2,
+    "junctionsWithin500m": 17,
+    "turningWithin300mDeg": 474.2,
+    "routeM": 2998.7
+   },
+   {
+    "id": "V4",
+    "set": "val",
+    "degree": 2,
+    "highway": "primary",
+    "roadRank": 2,
+    "speedLimitKmh": 60,
+    "distToJunctionM": 193.1,
+    "junctionsWithin500m": 13,
+    "turningWithin300mDeg": 210.2,
+    "routeM": 2999.9
+   },
+   {
+    "id": "V5",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 46.3,
+    "junctionsWithin500m": 21,
+    "turningWithin300mDeg": 219.7,
+    "routeM": 2999.8
+   },
+   {
+    "id": "V6",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 85.6,
+    "junctionsWithin500m": 7,
+    "turningWithin300mDeg": 294.2,
+    "routeM": 3000
+   },
+   {
+    "id": "V7",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 12.5,
+    "junctionsWithin500m": 39,
+    "turningWithin300mDeg": 208.3,
+    "routeM": 2999
+   },
+   {
+    "id": "V8",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 23,
+    "junctionsWithin500m": 24,
+    "turningWithin300mDeg": 219,
+    "routeM": 2999.5
+   },
+   {
+    "id": "V9",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 46.4,
+    "junctionsWithin500m": 19,
+    "turningWithin300mDeg": 274.6,
+    "routeM": 2999.1
+   },
+   {
+    "id": "V10",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 48.7,
+    "junctionsWithin500m": 30,
+    "turningWithin300mDeg": 124.4,
+    "routeM": 2999.8
+   },
+   {
+    "id": "V11",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 127,
+    "junctionsWithin500m": 20,
+    "turningWithin300mDeg": 262.6,
+    "routeM": 2998.9
+   },
+   {
+    "id": "V12",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 156.7,
+    "junctionsWithin500m": 13,
+    "turningWithin300mDeg": 242,
+    "routeM": 2999.9
+   },
+   {
+    "id": "V13",
+    "set": "val",
+    "degree": 2,
+    "highway": "unclassified",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 35.3,
+    "junctionsWithin500m": 12,
+    "turningWithin300mDeg": 592,
+    "routeM": 2998
+   },
+   {
+    "id": "V14",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 48.7,
+    "junctionsWithin500m": 8,
+    "turningWithin300mDeg": 67.4,
+    "routeM": 2996
+   },
+   {
+    "id": "V15",
+    "set": "val",
+    "degree": 3,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 52.9,
+    "junctionsWithin500m": 24,
+    "turningWithin300mDeg": 137.2,
+    "routeM": 2999.5
+   },
+   {
+    "id": "V16",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 69.1,
+    "junctionsWithin500m": 7,
+    "turningWithin300mDeg": 566.5,
+    "routeM": 2999.6
+   },
+   {
+    "id": "V17",
+    "set": "val",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 199.4,
+    "junctionsWithin500m": 11,
+    "turningWithin300mDeg": 182.6,
+    "routeM": 2999.7
+   },
+   {
+    "id": "V18",
+    "set": "val",
+    "degree": 2,
+    "highway": "unclassified",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 359.7,
+    "junctionsWithin500m": 5,
+    "turningWithin300mDeg": 260.4,
+    "routeM": 2999.8
+   },
+   {
+    "id": "V19",
+    "set": "val",
+    "degree": 3,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 192.4,
+    "junctionsWithin500m": 43,
+    "turningWithin300mDeg": 120.7,
+    "routeM": 2998.5
+   },
+   {
+    "id": "V20",
+    "set": "val",
+    "degree": 2,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 50,
+    "distToJunctionM": 141.4,
+    "junctionsWithin500m": 55,
+    "turningWithin300mDeg": 116.9,
+    "routeM": 2999.6
+   },
+   {
+    "id": "T1",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 31.1,
+    "junctionsWithin500m": 6,
+    "turningWithin300mDeg": 84.6,
+    "routeM": 2999.6
+   },
+   {
+    "id": "T2",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 20,
+    "distToJunctionM": 21.4,
+    "junctionsWithin500m": 7,
+    "turningWithin300mDeg": 77.7,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T3",
+    "set": "test",
+    "degree": 3,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 195.8,
+    "junctionsWithin500m": 29,
+    "turningWithin300mDeg": 290.9,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T4",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 52,
+    "junctionsWithin500m": 21,
+    "turningWithin300mDeg": 177.4,
+    "routeM": 2998.8
+   },
+   {
+    "id": "T5",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 87.4,
+    "junctionsWithin500m": 14,
+    "turningWithin300mDeg": 248.3,
+    "routeM": 2998.6
+   },
+   {
+    "id": "T6",
+    "set": "test",
+    "degree": 2,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 21.2,
+    "junctionsWithin500m": 14,
+    "turningWithin300mDeg": 167.2,
+    "routeM": 2999.8
+   },
+   {
+    "id": "T7",
+    "set": "test",
+    "degree": 3,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 57,
+    "junctionsWithin500m": 16,
+    "turningWithin300mDeg": 133.7,
+    "routeM": 2999.4
+   },
+   {
+    "id": "T8",
+    "set": "test",
+    "degree": 2,
+    "highway": "primary",
+    "roadRank": 2,
+    "speedLimitKmh": 50,
+    "distToJunctionM": 22.3,
+    "junctionsWithin500m": 26,
+    "turningWithin300mDeg": 38.5,
+    "routeM": 2999.9
+   },
+   {
+    "id": "T9",
+    "set": "test",
+    "degree": 2,
+    "highway": "unclassified",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 123.7,
+    "junctionsWithin500m": 7,
+    "turningWithin300mDeg": 270.6,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T10",
+    "set": "test",
+    "degree": 2,
+    "highway": "primary",
+    "roadRank": 2,
+    "speedLimitKmh": 50,
+    "distToJunctionM": 92.5,
+    "junctionsWithin500m": 18,
+    "turningWithin300mDeg": 122.7,
+    "routeM": 2999.8
+   },
+   {
+    "id": "T11",
+    "set": "test",
+    "degree": 3,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 16.7,
+    "junctionsWithin500m": 26,
+    "turningWithin300mDeg": 75.3,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T12",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 405.6,
+    "junctionsWithin500m": 6,
+    "turningWithin300mDeg": 147,
+    "routeM": 2998.5
+   },
+   {
+    "id": "T13",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 34.7,
+    "junctionsWithin500m": 23,
+    "turningWithin300mDeg": 212.5,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T14",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 241.9,
+    "junctionsWithin500m": 9,
+    "turningWithin300mDeg": 168.7,
+    "routeM": 2998.5
+   },
+   {
+    "id": "T15",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 6.7,
+    "junctionsWithin500m": 10,
+    "turningWithin300mDeg": 139.9,
+    "routeM": 2999.5
+   },
+   {
+    "id": "T16",
+    "set": "test",
+    "degree": 2,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 274.3,
+    "junctionsWithin500m": 26,
+    "turningWithin300mDeg": 71,
+    "routeM": 2999.6
+   },
+   {
+    "id": "T17",
+    "set": "test",
+    "degree": 3,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 22.5,
+    "junctionsWithin500m": 22,
+    "turningWithin300mDeg": 121.9,
+    "routeM": 2999.9
+   },
+   {
+    "id": "T18",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 121.2,
+    "junctionsWithin500m": 18,
+    "turningWithin300mDeg": 75.7,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T19",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 218.9,
+    "junctionsWithin500m": 12,
+    "turningWithin300mDeg": 141.8,
+    "routeM": 2999.5
+   },
+   {
+    "id": "T20",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 104.6,
+    "junctionsWithin500m": 36,
+    "turningWithin300mDeg": 117.9,
+    "routeM": 2998.5
+   },
+   {
+    "id": "T21",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 25.4,
+    "junctionsWithin500m": 25,
+    "turningWithin300mDeg": 267,
+    "routeM": 2999.9
+   },
+   {
+    "id": "T22",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 36.6,
+    "junctionsWithin500m": 20,
+    "turningWithin300mDeg": 102.2,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T23",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 101.2,
+    "junctionsWithin500m": 7,
+    "turningWithin300mDeg": 161.3,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T24",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 77.3,
+    "junctionsWithin500m": 8,
+    "turningWithin300mDeg": 142.6,
+    "routeM": 2998.9
+   },
+   {
+    "id": "T25",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 117.7,
+    "junctionsWithin500m": 18,
+    "turningWithin300mDeg": 366.5,
+    "routeM": 2998
+   },
+   {
+    "id": "T26",
+    "set": "test",
+    "degree": 2,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 75.2,
+    "junctionsWithin500m": 26,
+    "turningWithin300mDeg": 172.1,
+    "routeM": 2997.3
+   },
+   {
+    "id": "T27",
+    "set": "test",
+    "degree": 2,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 239.1,
+    "junctionsWithin500m": 4,
+    "turningWithin300mDeg": 53,
+    "routeM": 2997.9
+   },
+   {
+    "id": "T28",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 270.9,
+    "junctionsWithin500m": 15,
+    "turningWithin300mDeg": 152.2,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T29",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 49.7,
+    "junctionsWithin500m": 22,
+    "turningWithin300mDeg": 210,
+    "routeM": 2999.2
+   },
+   {
+    "id": "T30",
+    "set": "test",
+    "degree": 3,
+    "highway": "tertiary",
+    "roadRank": 4,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 44.5,
+    "junctionsWithin500m": 25,
+    "turningWithin300mDeg": 116.7,
+    "routeM": 2999.7
+   },
+   {
+    "id": "T31",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 30.2,
+    "junctionsWithin500m": 17,
+    "turningWithin300mDeg": 188.7,
+    "routeM": 2999.8
+   },
+   {
+    "id": "T32",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 31.1,
+    "junctionsWithin500m": 6,
+    "turningWithin300mDeg": 111.9,
+    "routeM": 2999.2
+   },
+   {
+    "id": "T33",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 128,
+    "junctionsWithin500m": 7,
+    "turningWithin300mDeg": 334.7,
+    "routeM": 2998.9
+   },
+   {
+    "id": "T34",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 48.6,
+    "junctionsWithin500m": 41,
+    "turningWithin300mDeg": 208.3,
+    "routeM": 2999.5
+   },
+   {
+    "id": "T35",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 77.5,
+    "junctionsWithin500m": 21,
+    "turningWithin300mDeg": 138.4,
+    "routeM": 2998.9
+   },
+   {
+    "id": "T36",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 22,
+    "junctionsWithin500m": 10,
+    "turningWithin300mDeg": 119.7,
+    "routeM": 2999.6
+   },
+   {
+    "id": "T37",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 58.1,
+    "junctionsWithin500m": 34,
+    "turningWithin300mDeg": 420.1,
+    "routeM": 2999.2
+   },
+   {
+    "id": "T38",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 30,
+    "distToJunctionM": 75.5,
+    "junctionsWithin500m": 27,
+    "turningWithin300mDeg": 138,
+    "routeM": 2999.8
+   },
+   {
+    "id": "T39",
+    "set": "test",
+    "degree": 2,
+    "highway": "residential",
+    "roadRank": 5,
+    "speedLimitKmh": 40,
+    "distToJunctionM": 20.5,
+    "junctionsWithin500m": 13,
+    "turningWithin300mDeg": 131.6,
+    "routeM": 2999.2
+   },
+   {
+    "id": "T40",
+    "set": "test",
+    "degree": 2,
+    "highway": "primary",
+    "roadRank": 2,
+    "speedLimitKmh": 50,
+    "distToJunctionM": 112.8,
+    "junctionsWithin500m": 3,
+    "turningWithin300mDeg": 138,
+    "routeM": 2999.5
+   }
+  ]
+ },
+ "sensors": {
+  "method": [
+   "Drivers run from the 20 validation poses with the 180 s cap through experiments/v3/harness.js (makeEnv(2026), makeDriver, runFromPose), as V1 runs them; each run is checked against its record in v1_baselines.json.",
+   "One frame in 3, from the first, is sampled: the beam readings the driver saw, and the actuators the car applied after Milestone 1's conflict rules (left with right cancels, forward overrides reverse).",
+   "Histograms have 20 equal bins over [0, 1]; bin 0 includes the exact zeros (no border within range), whose share is given separately. Beam 0 is the leftmost. Correlations are Pearson; point-biserial r is Pearson against an actuator's 0/1 state (null when it never changes). Action imbalance = (left - right) / (left + right) over samples; beam imbalance = mean of (left-half sum - right-half sum), > 0 when borders are nearer on the left."
+  ],
+  "sampleEvery": 3,
+  "arms": {
+   "FSM (tuned)": {
+    "spec": {
+     "kind": "fsm",
+     "params": {
+      "fsmBlock": 0.55,
+      "fsmBrake": 0.75,
+      "fsmAsymmetry": 0.5
+     }
+    },
+    "runs": 20,
+    "frames": 106917,
+    "meanProgressM": 1020.32,
+    "samples": 35653,
+    "beams": [
+     {
+      "beam": 0,
+      "mean": 0.6311,
+      "sd": 0.1468,
+      "zeroShare": 0.0197,
+      "histogram": [
+       802,
+       122,
+       137,
+       209,
+       295,
+       375,
+       385,
+       383,
+       361,
+       400,
+       565,
+       1390,
+       10337,
+       8585,
+       9784,
+       1456,
+       53,
+       14,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 1,
+      "mean": 0.3403,
+      "sd": 0.1823,
+      "zeroShare": 0.1139,
+      "histogram": [
+       4606,
+       680,
+       918,
+       1338,
+       2493,
+       3834,
+       3333,
+       1973,
+       3196,
+       3008,
+       8258,
+       1608,
+       245,
+       53,
+       45,
+       33,
+       23,
+       9,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 2,
+      "mean": 0.0287,
+      "sd": 0.1004,
+      "zeroShare": 0.8908,
+      "histogram": [
+       32164,
+       413,
+       381,
+       372,
+       404,
+       369,
+       416,
+       389,
+       181,
+       145,
+       165,
+       119,
+       36,
+       23,
+       21,
+       23,
+       23,
+       9,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 3,
+      "mean": 0.3327,
+      "sd": 0.18,
+      "zeroShare": 0.1119,
+      "histogram": [
+       4575,
+       645,
+       943,
+       1612,
+       2848,
+       4269,
+       3211,
+       1894,
+       3192,
+       3414,
+       7292,
+       1392,
+       181,
+       57,
+       49,
+       39,
+       33,
+       7,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 4,
+      "mean": 0.6275,
+      "sd": 0.1457,
+      "zeroShare": 0.0214,
+      "histogram": [
+       853,
+       97,
+       141,
+       156,
+       202,
+       349,
+       441,
+       467,
+       428,
+       467,
+       504,
+       1647,
+       10949,
+       8517,
+       9112,
+       1242,
+       68,
+       13,
+       0,
+       0
+      ]
+     }
+    ],
+    "beamCorrelation": [
+     [
+      1,
+      0.395,
+      -0.249,
+      0.215,
+      0.417
+     ],
+     [
+      0.395,
+      1,
+      -0.042,
+      -0.228,
+      0.216
+     ],
+     [
+      -0.249,
+      -0.042,
+      1,
+      -0.031,
+      -0.295
+     ],
+     [
+      0.215,
+      -0.228,
+      -0.031,
+      1,
+      0.377
+     ],
+     [
+      0.417,
+      0.216,
+      -0.295,
+      0.377,
+      1
+     ]
+    ],
+    "actionShare": {
+     "forward": 0.9985,
+     "left": 0.0216,
+     "right": 0.0227,
+     "reverse": 0
+    },
+    "combinations": {
+     "forward": {
+      "n": 34072,
+      "share": 0.9557
+     },
+     "forward+right": {
+      "n": 780,
+      "share": 0.0219
+     },
+     "forward+left": {
+      "n": 746,
+      "share": 0.0209
+     },
+     "right": {
+      "n": 30,
+      "share": 0.0008
+     },
+     "left": {
+      "n": 25,
+      "share": 0.0007
+     }
+    },
+    "imbalance": {
+     "action": -0.0247,
+     "beams": 0.0112
+    },
+    "pointBiserial": {
+     "left": [
+      -0.154,
+      -0.161,
+      0.242,
+      0.161,
+      -0.01
+     ],
+     "right": [
+      0.007,
+      0.162,
+      0.266,
+      -0.161,
+      -0.201
+     ]
+    },
+    "perPose": [
+     {
+      "pose": "V1",
+      "progressM": 683.8,
+      "frames": 2636,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V2",
+      "progressM": 326.36,
+      "frames": 2733,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V3",
+      "progressM": 926.6,
+      "frames": 6150,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V4",
+      "progressM": 2007.58,
+      "frames": 7365,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V5",
+      "progressM": 592.04,
+      "frames": 5391,
+      "cause": "lost",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V6",
+      "progressM": 1814.37,
+      "frames": 8955,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V7",
+      "progressM": 831.05,
+      "frames": 7312,
+      "cause": "lost",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V8",
+      "progressM": 396.96,
+      "frames": 2195,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V9",
+      "progressM": 560.2,
+      "frames": 3108,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V10",
+      "progressM": 1149.09,
+      "frames": 9621,
+      "cause": "lost",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V11",
+      "progressM": 1955.85,
+      "frames": 7998,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V12",
+      "progressM": 393.78,
+      "frames": 2157,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V13",
+      "progressM": 154.91,
+      "frames": 903,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V14",
+      "progressM": 598.07,
+      "frames": 3075,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V15",
+      "progressM": 2677.89,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V16",
+      "progressM": 675.1,
+      "frames": 4265,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V17",
+      "progressM": 343.38,
+      "frames": 1938,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V18",
+      "progressM": 1747.51,
+      "frames": 9426,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V19",
+      "progressM": 2014.25,
+      "frames": 8582,
+      "cause": "lost",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V20",
+      "progressM": 557.55,
+      "frames": 2307,
+      "cause": "collision",
+      "sameAsV1": true
+     }
+    ]
+   },
+   "Autopilot (privileged)": {
+    "spec": {
+     "kind": "autopilot"
+    },
+    "runs": 20,
+    "frames": 216000,
+    "meanProgressM": 1728.75,
+    "samples": 72000,
+    "beams": [
+     {
+      "beam": 0,
+      "mean": 0.6398,
+      "sd": 0.1466,
+      "zeroShare": 0.0231,
+      "histogram": [
+       1916,
+       465,
+       602,
+       526,
+       449,
+       301,
+       256,
+       250,
+       268,
+       277,
+       330,
+       1381,
+       4608,
+       51373,
+       6931,
+       1838,
+       229,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 1,
+      "mean": 0.3496,
+      "sd": 0.1349,
+      "zeroShare": 0.0943,
+      "histogram": [
+       7477,
+       698,
+       717,
+       805,
+       962,
+       1409,
+       4271,
+       20951,
+       29388,
+       4411,
+       580,
+       212,
+       92,
+       18,
+       6,
+       3,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 2,
+      "mean": 0.024,
+      "sd": 0.0862,
+      "zeroShare": 0.9013,
+      "histogram": [
+       65718,
+       747,
+       684,
+       680,
+       697,
+       782,
+       836,
+       702,
+       514,
+       324,
+       223,
+       57,
+       26,
+       10,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 3,
+      "mean": 0.3523,
+      "sd": 0.1349,
+      "zeroShare": 0.0899,
+      "histogram": [
+       7264,
+       799,
+       803,
+       857,
+       990,
+       1281,
+       3859,
+       18269,
+       32274,
+       4702,
+       570,
+       230,
+       71,
+       17,
+       12,
+       2,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 4,
+      "mean": 0.6341,
+      "sd": 0.154,
+      "zeroShare": 0.0294,
+      "histogram": [
+       2394,
+       405,
+       444,
+       578,
+       451,
+       351,
+       338,
+       329,
+       320,
+       370,
+       422,
+       1471,
+       5148,
+       51097,
+       6015,
+       1686,
+       181,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "beamCorrelation": [
+     [
+      1,
+      0.253,
+      -0.364,
+      0.148,
+      0.209
+     ],
+     [
+      0.253,
+      1,
+      -0.176,
+      -0.035,
+      0.189
+     ],
+     [
+      -0.364,
+      -0.176,
+      1,
+      -0.217,
+      -0.351
+     ],
+     [
+      0.148,
+      -0.035,
+      -0.217,
+      1,
+      0.257
+     ],
+     [
+      0.209,
+      0.189,
+      -0.351,
+      0.257,
+      1
+     ]
+    ],
+    "actionShare": {
+     "forward": 0.2223,
+     "left": 0.0212,
+     "right": 0.0215,
+     "reverse": 0.0272
+    },
+    "combinations": {
+     "none": {
+      "n": 51923,
+      "share": 0.7212
+     },
+     "forward": {
+      "n": 15041,
+      "share": 0.2089
+     },
+     "reverse": {
+      "n": 1962,
+      "share": 0.0272
+     },
+     "right": {
+      "n": 1060,
+      "share": 0.0147
+     },
+     "left": {
+      "n": 1046,
+      "share": 0.0145
+     },
+     "forward+right": {
+      "n": 486,
+      "share": 0.0067
+     },
+     "forward+left": {
+      "n": 482,
+      "share": 0.0067
+     }
+    },
+    "imbalance": {
+     "action": -0.0059,
+     "beams": 0.003
+    },
+    "pointBiserial": {
+     "left": [
+      -0.061,
+      -0.189,
+      0.188,
+      0.019,
+      -0.064
+     ],
+     "right": [
+      -0.066,
+      0.013,
+      0.217,
+      -0.188,
+      -0.084
+     ]
+    },
+    "perPose": [
+     {
+      "pose": "V1",
+      "progressM": 1263.63,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V2",
+      "progressM": 2105.55,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V3",
+      "progressM": 1259.55,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V4",
+      "progressM": 1454.3,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V5",
+      "progressM": 1511.63,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V6",
+      "progressM": 1515.31,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V7",
+      "progressM": 1747.35,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V8",
+      "progressM": 1299.81,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V9",
+      "progressM": 2157.46,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V10",
+      "progressM": 1142.23,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V11",
+      "progressM": 2264.33,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V12",
+      "progressM": 2126.29,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V13",
+      "progressM": 1441.28,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V14",
+      "progressM": 2345.66,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V15",
+      "progressM": 2073.53,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V16",
+      "progressM": 1543.12,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V17",
+      "progressM": 1805,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V18",
+      "progressM": 1450.29,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V19",
+      "progressM": 1673.66,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V20",
+      "progressM": 2394.94,
+      "frames": 10800,
+      "cause": "timeout",
+      "sameAsV1": true
+     }
+    ]
+   },
+   "Random network": {
+    "spec": {
+     "kind": "random",
+     "seed": 11
+    },
+    "runs": 20,
+    "frames": 24723,
+    "meanProgressM": 244.29,
+    "samples": 8253,
+    "beams": [
+     {
+      "beam": 0,
+      "mean": 0.5961,
+      "sd": 0.1479,
+      "zeroShare": 0.0302,
+      "histogram": [
+       264,
+       11,
+       22,
+       23,
+       37,
+       46,
+       34,
+       43,
+       50,
+       49,
+       1409,
+       2229,
+       899,
+       1999,
+       343,
+       465,
+       311,
+       19,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 1,
+      "mean": 0.2691,
+      "sd": 0.2012,
+      "zeroShare": 0.1449,
+      "histogram": [
+       1439,
+       567,
+       925,
+       688,
+       619,
+       490,
+       323,
+       265,
+       1529,
+       265,
+       249,
+       228,
+       381,
+       196,
+       30,
+       27,
+       27,
+       5,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 2,
+      "mean": 0.0426,
+      "sd": 0.1355,
+      "zeroShare": 0.8674,
+      "histogram": [
+       7251,
+       94,
+       97,
+       112,
+       93,
+       95,
+       108,
+       63,
+       49,
+       42,
+       45,
+       39,
+       36,
+       37,
+       37,
+       34,
+       18,
+       3,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 3,
+      "mean": 0.46,
+      "sd": 0.2037,
+      "zeroShare": 0.0424,
+      "histogram": [
+       412,
+       198,
+       340,
+       420,
+       234,
+       186,
+       177,
+       180,
+       1509,
+       322,
+       467,
+       903,
+       1588,
+       1011,
+       223,
+       47,
+       30,
+       6,
+       0,
+       0
+      ]
+     },
+     {
+      "beam": 4,
+      "mean": 0.6856,
+      "sd": 0.1672,
+      "zeroShare": 0.0251,
+      "histogram": [
+       225,
+       19,
+       27,
+       33,
+       48,
+       48,
+       55,
+       54,
+       59,
+       55,
+       295,
+       513,
+       331,
+       2010,
+       860,
+       1910,
+       1614,
+       97,
+       0,
+       0
+      ]
+     }
+    ],
+    "beamCorrelation": [
+     [
+      1,
+      0.453,
+      -0.267,
+      -0.507,
+      -0.312
+     ],
+     [
+      0.453,
+      1,
+      0.179,
+      -0.591,
+      -0.359
+     ],
+     [
+      -0.267,
+      0.179,
+      1,
+      0.039,
+      -0.34
+     ],
+     [
+      -0.507,
+      -0.591,
+      0.039,
+      1,
+      0.502
+     ],
+     [
+      -0.312,
+      -0.359,
+      -0.34,
+      0.502,
+      1
+     ]
+    ],
+    "actionShare": {
+     "forward": 1,
+     "left": 0.0223,
+     "right": 0.0191,
+     "reverse": 0
+    },
+    "combinations": {
+     "forward": {
+      "n": 7911,
+      "share": 0.9586
+     },
+     "forward+left": {
+      "n": 184,
+      "share": 0.0223
+     },
+     "forward+right": {
+      "n": 158,
+      "share": 0.0191
+     }
+    },
+    "imbalance": {
+     "action": 0.076,
+     "beams": -0.2804
+    },
+    "pointBiserial": {
+     "left": [
+      -0.162,
+      -0.146,
+      0.047,
+      0.082,
+      0.012
+     ],
+     "right": [
+      -0.268,
+      0.023,
+      -0.032,
+      -0.074,
+      0.033
+     ]
+    },
+    "perPose": [
+     {
+      "pose": "V1",
+      "progressM": 129.41,
+      "frames": 589,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V2",
+      "progressM": 123.59,
+      "frames": 931,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V3",
+      "progressM": 35.46,
+      "frames": 278,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V4",
+      "progressM": 2391.97,
+      "frames": 8753,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V5",
+      "progressM": 124.34,
+      "frames": 846,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V6",
+      "progressM": 61.83,
+      "frames": 414,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V7",
+      "progressM": 14.38,
+      "frames": 167,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V8",
+      "progressM": 25.11,
+      "frames": 221,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V9",
+      "progressM": 66.95,
+      "frames": 451,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V10",
+      "progressM": 434.18,
+      "frames": 3188,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V11",
+      "progressM": 11.59,
+      "frames": 148,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V12",
+      "progressM": 9.89,
+      "frames": 140,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V13",
+      "progressM": 10.07,
+      "frames": 139,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V14",
+      "progressM": 534.53,
+      "frames": 2862,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V15",
+      "progressM": 223.63,
+      "frames": 1581,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V16",
+      "progressM": 17.72,
+      "frames": 184,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V17",
+      "progressM": 223.6,
+      "frames": 1301,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V18",
+      "progressM": 10.8,
+      "frames": 150,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V19",
+      "progressM": 257.69,
+      "frames": 1481,
+      "cause": "collision",
+      "sameAsV1": true
+     },
+     {
+      "pose": "V20",
+      "progressM": 179,
+      "frames": 899,
+      "cause": "collision",
+      "sameAsV1": true
+     }
+    ]
+   }
+  }
+ },
+ "dictionary": {
+  "inputs": [
+   {
+    "name": "beam0",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "LiDAR beam at -45 deg from the heading (negative = left): 1 - t for the nearest road-border hit at fraction t of the 22 m (220 px) beam, 0 when no border of the car's own level is within range. Network input 0."
+   },
+   {
+    "name": "beam1",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "LiDAR beam at -22.5 deg from the heading (negative = left): 1 - t for the nearest road-border hit at fraction t of the 22 m (220 px) beam, 0 when no border of the car's own level is within range. Network input 1."
+   },
+   {
+    "name": "beam2",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "LiDAR beam at 0 deg from the heading (negative = left): 1 - t for the nearest road-border hit at fraction t of the 22 m (220 px) beam, 0 when no border of the car's own level is within range. Network input 2."
+   },
+   {
+    "name": "beam3",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "LiDAR beam at +22.5 deg from the heading (negative = left): 1 - t for the nearest road-border hit at fraction t of the 22 m (220 px) beam, 0 when no border of the car's own level is within range. Network input 3."
+   },
+   {
+    "name": "beam4",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "LiDAR beam at +45 deg from the heading (negative = left): 1 - t for the nearest road-border hit at fraction t of the 22 m (220 px) beam, 0 when no border of the car's own level is within range. Network input 4."
+   }
+  ],
+  "actions": [
+   {
+    "name": "forward",
+    "unit": "binary",
+    "range": "{0, 1}",
+    "definition": "Accelerate at 4 m/s2 up to the top speed: the road's limit with speed limits on (default), else 60 km/h."
+   },
+   {
+    "name": "left",
+    "unit": "binary",
+    "range": "{0, 1}",
+    "definition": "Steer left (heading decreases) at 150 deg/s while moving, reversed when reversing; cancelled when right is on too."
+   },
+   {
+    "name": "right",
+    "unit": "binary",
+    "range": "{0, 1}",
+    "definition": "Steer right at 150 deg/s while moving; cancelled when left is on too."
+   },
+   {
+    "name": "reverse",
+    "unit": "binary",
+    "range": "{0, 1}",
+    "definition": "Brake at 7 m/s2 while moving forward, then reverse at half the acceleration up to 15 km/h; overridden by forward. With neither pedal the car rolls down at 0.8 m/s2."
+   }
+  ],
+  "fitness": {
+   "name": "fitness",
+   "unit": "m",
+   "range": "[0, inf); about 1.65 km at most in a 120 s training run",
+   "definition": "GA fitness of a run (EvolutionTrainer.fitness): peak progress x (1 + evo.speedReward x speedRatio), plus an arrival bonus on the destination task. With the Milestone 1 defaults (explore task, speedReward 0) it is the progress: the furthest road-network distance from the start node reached."
+  },
+  "metrics": [
+   {
+    "name": "progressM",
+    "unit": "m",
+    "range": "[0, ~3,000] at the 180 s cap",
+    "definition": "Furthest road-network distance from the start node reached in a run (EpisodeTracker.peakProgress): Dijkstra distances of the nearest centreline segment's ends, interpolated at the car's projection; a frame's gain is capped at 1.5 x the distance driven + 0.5 m so a projection jumping to another road never counts. The primary metric."
+   },
+   {
+    "name": "cause",
+    "unit": "category",
+    "range": "collision | timeout | stall | lost | reverse | oscillation | goal",
+    "definition": "Why a run ended: car polygon touched a border of its level; time cap; stopped (under 8 % of the car's 60 km/h for 0.5 s after a 0.5 s grace, or under 1.5 m driven in a 2 s window after the first second); no new progress (0.5 m past the best) for 20 s; reversing over 0.35 s; 4+ forward/backward flips within 3 s; destination reached (route task)."
+   },
+   {
+    "name": "collision",
+    "unit": "binary",
+    "range": "{false, true}",
+    "definition": "cause = collision."
+   },
+   {
+    "name": "frames",
+    "unit": "frames",
+    "range": "[1, 10800] at the evaluation cap",
+    "definition": "Simulated frames of a run, 60 per simulated second."
+   },
+   {
+    "name": "travelM",
+    "unit": "m",
+    "range": "[0, inf)",
+    "definition": "Distance driven (odometer), whatever the direction."
+   },
+   {
+    "name": "meanSpeedKmh",
+    "unit": "km/h",
+    "range": "[0, 100]",
+    "definition": "travelM over the run's simulated time."
+   },
+   {
+    "name": "speedRatio",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "Mean over frames of min(1, |speed| / top speed), the top speed being the road's limit: the share of the allowed speed used."
+   },
+   {
+    "name": "laneShare",
+    "unit": "1",
+    "range": "[0, 1] or null",
+    "definition": "Of the frames on two-way roads, the share driven left of the centre line relative to the car's heading (Sri Lanka keeps left); null without such frames."
+   },
+   {
+    "name": "arrived / share / routeKm",
+    "unit": "binary / 1 / km",
+    "range": "{0, 1} / [0, 1] / [2, 3]",
+    "definition": "Route runs (V6): ended at the destination; progress over route length, capped at 1; route length by road."
+   },
+   {
+    "name": "collisionRate",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "Share of an arm's runs that ended in a collision."
+   },
+   {
+    "name": "poseMeans",
+    "unit": "m",
+    "range": "[0, ~3,000]",
+    "definition": "Per arm and pose, the mean progress over training seeds; the unit of every test and interval."
+   },
+   {
+    "name": "progress (describe)",
+    "unit": "m",
+    "range": "-",
+    "definition": "n, mean, sd, se, min, q1, median, q3, max of the pose means."
+   },
+   {
+    "name": "progressCI",
+    "unit": "m",
+    "range": "-",
+    "definition": "95 % percentile bootstrap interval of the mean of the pose means (2,000 resamples, seeded)."
+   },
+   {
+    "name": "mannWhitney",
+    "unit": "U, z, p",
+    "range": "p in [0, 1]",
+    "definition": "Two-sided Mann-Whitney U on two arms' pose means, tie-corrected normal approximation."
+   },
+   {
+    "name": "cliffsDelta",
+    "unit": "1",
+    "range": "[-1, 1]",
+    "definition": "P(a > b) - P(a < b) over all pairs; |d| of 0.147 / 0.33 / 0.474 marks small / medium / large."
+   },
+   {
+    "name": "pHolm",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "Holm step-down adjusted p over all pairs of arms."
+   },
+   {
+    "name": "bestFitness / bestEver",
+    "unit": "m",
+    "range": "[0, ~1,650]",
+    "definition": "Best training fitness of a GA run: kept when a generation's best beats it by more than 1 %."
+   },
+   {
+    "name": "history.best / mean / causes / distinct",
+    "unit": "m / m / 1 / count",
+    "range": "-",
+    "definition": "Per generation: best and mean fitness, share of cars per termination cause, number of distinct fitness values (0.01 m) among the cars."
+   },
+   {
+    "name": "valMean",
+    "unit": "m",
+    "range": "[0, ~3,000]",
+    "definition": "Mean progress of a champion over the 20 validation poses."
+   }
+  ],
+  "eda": [
+   {
+    "name": "segmentLengthM",
+    "unit": "m",
+    "range": "(0, inf)",
+    "definition": "Length of a centreline segment after simplification."
+   },
+   {
+    "name": "turnAtDegree2Deg",
+    "unit": "deg",
+    "range": "[0, 180]",
+    "definition": "Heading change through a node with exactly two segments: |wrap(direction out - direction in)|, 0 on a straight road."
+   },
+   {
+    "name": "degree / junction / dead end",
+    "unit": "count",
+    "range": "1..6",
+    "definition": "Segments meeting at a node; a junction has degree >= 3, a dead end degree 1."
+   },
+   {
+    "name": "junctionToJunctionM",
+    "unit": "m",
+    "range": "(0, inf)",
+    "definition": "Road distance between consecutive junctions, walked through degree-2 nodes."
+   },
+   {
+    "name": "area.convexHullKm2",
+    "unit": "km2",
+    "range": "-",
+    "definition": "Area of the convex hull of the graph nodes; densities divide by it. The clip circle (1.2 x radius) is given for reference."
+   },
+   {
+    "name": "density",
+    "unit": "km/km2, 1/km2",
+    "range": "-",
+    "definition": "Road km, junctions and dead ends per km2 of hull."
+   },
+   {
+    "name": "deadEndShare",
+    "unit": "1",
+    "range": "[0, 1]",
+    "definition": "Dead ends over all nodes, and over junctions plus dead ends (cul-de-sac share)."
+   },
+   {
+    "name": "roadRank / speedLimitKmh / distToJunctionM / junctionsWithin500m / turningWithin300mDeg",
+    "unit": "rank / km/h / m / count / deg",
+    "range": "-",
+    "definition": "Pose features, see poses.method."
+   },
+   {
+    "name": "rho / p / pHolm",
+    "unit": "1",
+    "range": "[-1, 1] / [0, 1] / [0, 1]",
+    "definition": "Spearman's rank correlation, its two-sided permutation p-value, and that p Holm-adjusted over the section's tests."
+   },
+   {
+    "name": "zeroShare / beamCorrelation / actionShare / combinations / imbalance / pointBiserial",
+    "unit": "1",
+    "range": "-",
+    "definition": "Sensor-sample statistics, see sensors.method."
+   }
+  ]
+ }
+}

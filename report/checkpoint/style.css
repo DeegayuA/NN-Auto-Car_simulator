@@ -1,0 +1,221 @@
+/* Milestone 2 Technical Checkpoint: same typography as the Milestone 1
+   document (Charter on A4, 20 mm side margins, booktabs-style tables).
+   Margins and the page footer are set when printing (printPdf.js). */
+
+html {
+  color: #111;
+  font-family: Charter, "Bitstream Charter", Georgia, serif;
+  font-size: 10.5pt;
+  line-height: 1.42;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  margin: 0 0 2pt;
+  font-size: 17pt;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+.subtitle {
+  margin: 0 0 9pt;
+  font-size: 11.5pt;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: left;
+}
+
+table.meta {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 7pt;
+  font-size: 9.5pt;
+}
+
+table.meta th {
+  width: 17%;
+  padding: 1.2pt 8pt 1.2pt 0;
+  font-weight: 700;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+table.meta td {
+  padding: 1.2pt 8pt 1.2pt 0;
+  vertical-align: top;
+}
+
+hr.rule {
+  margin: 0 0 9pt;
+  border: 0;
+  border-top: 1.1pt solid #111;
+}
+
+h2 {
+  margin: 13pt 0 4pt;
+  font-size: 12.5pt;
+  break-after: avoid;
+}
+
+h3 {
+  margin: 9pt 0 3pt;
+  font-size: 10.8pt;
+  break-after: avoid;
+}
+
+p {
+  margin: 0 0 5.5pt;
+  text-align: justify;
+  hyphens: auto;
+}
+
+ul,
+ol {
+  margin: 0 0 6pt;
+  padding-left: 15pt;
+}
+
+li {
+  margin: 0 0 2pt;
+}
+
+a {
+  color: #0b3d91;
+  text-decoration: none;
+}
+
+code {
+  font-family: Menlo, "SF Mono", monospace;
+  font-size: 8.6pt;
+}
+
+.glance {
+  margin: 4pt 0 10pt;
+  padding: 6pt 9pt 3pt;
+  border: 0.8pt solid #b9b7ae;
+  border-radius: 3pt;
+  background: #f7f6f2;
+  break-inside: avoid;
+}
+
+.glance h2 {
+  margin: 0 0 3pt;
+  font-size: 11pt;
+}
+
+.glance li {
+  text-align: left;
+}
+
+table.data {
+  width: 100%;
+  margin: 3pt 0 9pt;
+  border-collapse: collapse;
+  font-size: 8.8pt;
+  line-height: 1.3;
+  break-inside: avoid;
+}
+
+table.data caption {
+  padding-bottom: 3pt;
+  font-size: 9pt;
+  text-align: left;
+  caption-side: top;
+}
+
+table.data th {
+  padding: 2.6pt 4pt;
+  border-top: 1.1pt solid #111;
+  border-bottom: 0.6pt solid #111;
+  font-weight: 700;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+table.data td {
+  padding: 2.2pt 4pt;
+  border-bottom: 0.35pt solid #cfcdc4;
+  vertical-align: top;
+}
+
+table.data tr:last-child td {
+  border-bottom: 1.1pt solid #111;
+}
+
+table.data .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+table.data tr.group td {
+  padding-top: 4pt;
+  font-style: italic;
+  color: #444;
+}
+
+table.data tr.hl td {
+  background: #f1efe7;
+  font-weight: 700;
+}
+
+figure {
+  margin: 5pt 0 9pt;
+  break-inside: avoid;
+}
+
+figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 2%;
+  break-inside: avoid;
+}
+
+.pair figure {
+  width: 49%;
+  margin-top: 0;
+}
+
+figcaption {
+  margin-top: 3pt;
+  font-size: 8.8pt;
+  line-height: 1.32;
+  color: #222;
+  text-align: left;
+}
+
+figcaption b,
+table.data caption b {
+  font-weight: 700;
+}
+
+.note {
+  font-size: 9pt;
+  color: #333;
+}
+
+.pending {
+  padding: 1pt 4pt;
+  border: 0.8pt dashed #c0392b;
+  color: #c0392b;
+}
+
+.pb {
+  break-before: page;
+}
+
+.keep {
+  break-inside: avoid;
+}

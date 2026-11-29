@@ -1,0 +1,183 @@
+/**
+ * renderTex.js — Render the same block-model document to IEEEtran LaTeX.
+ *
+ * The submitted PDF is produced from the HTML renderer, but the report was
+ * drafted in LaTeX, so this emitter keeps a compilable source in sync with it.
+ *
+ *   pdflatex final_report.tex     (needs IEEEtran.cls and figures/*.pdf)
+ */
+const { buildIndex } = require("./renderHtml");
+
+const TEX_ESC = {
+  "\\": "\\textbackslash{}",
+  "&": "\\&",
+  "%": "\\%",
+  $: "\\$",
+  "#": "\\#",
+  _: "\\_",
+  "{": "\\{",
+  "}": "\\}",
+  "~": "\\textasciitilde{}",
+  "^": "\\textasciicircum{}",
+};
+
+const esc = (s) => String(s).replace(/[\\&%$#_{}~^]/g, (c) => TEX_ESC[c]);
+
+function inline(s, ctx) {
+  // Stash inline code with a NUL-delimited token so its contents survive
+  // escaping verbatim and cannot collide with ordinary digits in the prose.
+  const stash = [];
+  let t = String(s).replace(/`([^`]+)`/g, (_, c) => {
+    stash.push(c);
+    return `\u0000${stash.length - 1}\u0000`;
+  });
+
+  t = esc(t);
+  t = t.replace(/\[\[ref:([^\]]+)\]\]/g, (_, k) =>
+    `\\cite{${k.split(",").map((x) => x.trim()).join(",")}}`
+  );
+  t = t.replace(/\[\[fig:([^\]]+)\]\]/g, (_, k) => `Fig.~\\ref{fig:${k}}`);
+  t = t.replace(/\[\[tab:([^\]]+)\]\]/g, (_, k) => `Table~\\ref{tab:${k}}`);
+  t = t.replace(/\[\[sec:([^\]]+)\]\]/g, (_, k) => `Section~\\ref{sec:${k}}`);
+  t = t.replace(/\*\*([^*]+)\*\*/g, (_, c) => `\\textbf{${c}}`);
+  t = t.replace(/(^|[^*])\*([^*]+)\*/g, (_, a, c) => `${a}\\emph{${c}}`);
+  t = t.replace(/\u0000(\d+)\u0000/g, (_, i) => `\\texttt{${esc(stash[Number(i)])}}`);
+  void ctx;
+  return t;
+}
+
+function renderBlocks(blocks, ctx) {
+  const out = [];
+  for (const b of blocks) {
+    switch (b.t) {
+      case "h1":
+        if (b.appendix) out.push(`\\section*{Appendix ${b.number}: ${inline(b.text, ctx)}}`);
+        else out.push(`\\section{${inline(b.text, ctx)}}`);
+        if (b.id) out.push(`\\label{sec:${b.id}}`);
+        break;
+      case "h2":
+        out.push(`\\subsection{${inline(b.text, ctx)}}`);
+        if (b.id) out.push(`\\label{sec:${b.id}}`);
+        break;
+      case "h3":
+        out.push(`\\subsubsection{${inline(b.text, ctx)}}\n${inline(b.body || "", ctx)}`);
+        break;
+      case "p":
+        out.push(inline(b.text, ctx));
+        break;
+      case "list": {
+        const env = b.ordered ? "enumerate" : "itemize";
+        out.push(
+          `\\begin{${env}}\n${b.items
+            .map((i) => `\\item ${inline(i, ctx)}`)
+            .join("\n")}\n\\end{${env}}`
+        );
+        break;
+      }
+      case "fig": {
+        const env = b.wide ? "figure*" : "figure";
+        const w = b.wide ? "\\textwidth" : "\\columnwidth";
+        out.push(
+          `\\begin{${env}}[!t]\n\\centering\n\\includegraphics[width=${w}]{figures/${b.file.replace(
+            /\.svg$/,
+            ""
+          )}}\n\\caption{${inline(b.caption, ctx)}}\n\\label{fig:${b.id}}\n\\end{${env}}`
+        );
+        break;
+      }
+      case "table": {
+        const env = b.wide ? "table*" : "table";
+        const cols = "l" + "r".repeat(b.head.length - 1);
+        const rows = b.rows
+          .map((r) =>
+            Array.isArray(r)
+              ? r.map((c) => inline(String(c), ctx)).join(" & ") + " \\\\"
+              : `\\multicolumn{${b.head.length}}{l}{\\emph{${inline(r.group, ctx)}}} \\\\`
+          )
+          .join("\n");
+        out.push(
+          `\\begin{${env}}[!t]\n\\caption{${inline(b.caption, ctx)}}\n\\label{tab:${
+            b.id
+          }}\n\\centering\n\\footnotesize\n\\begin{tabular}{${cols}}\n\\toprule\n${b.head
+            .map((h) => inline(h, ctx))
+            .join(" & ")} \\\\\n\\midrule\n${rows}\n\\bottomrule\n\\end{tabular}${
+            b.note ? `\n\\\\[2pt]\\parbox{\\linewidth}{\\scriptsize ${inline(b.note, ctx)}}` : ""
+          }\n\\end{${env}}`
+        );
+        break;
+      }
+      case "eq":
+        out.push(`\\begin{equation}\n${b.tex}\n\\end{equation}`);
+        break;
+      case "callout":
+        out.push(
+          `\\begin{quote}\\small\\textbf{${inline(b.title, ctx)}} ${inline(b.text, ctx)}\\end{quote}`
+        );
+        break;
+      case "code":
+        out.push(`\\begin{verbatim}\n${b.text}\n\\end{verbatim}`);
+        break;
+      case "checklist":
+        out.push(
+          `\\begin{itemize}\n${b.items
+            .map(
+              (i) =>
+                `\\item[$\\${i.done ? "boxtimes" : "square"}$] \\textbf{${inline(
+                  i.label,
+                  ctx
+                )}} ${inline(i.text, ctx)}`
+            )
+            .join("\n")}\n\\end{itemize}`
+        );
+        break;
+      default:
+        break;
+    }
+  }
+  return out.join("\n\n");
+}
+
+function renderTex(doc) {
+  const ctx = buildIndex(doc);
+  const body = renderBlocks(doc.blocks, ctx);
+  const bib = doc.references.map((r) => `\\bibitem{${r.key}}\n${r.tex || esc(r.text)}`).join("\n\n");
+
+  return `%% Generated by report/build.js -- edit report/content.js, not this file.
+%% Figures are emitted as SVG; build.js also writes PDF copies for pdflatex.
+\\documentclass[conference]{IEEEtran}
+\\IEEEoverridecommandlockouts
+\\usepackage{cite}
+\\usepackage{amsmath,amssymb,amsfonts}
+\\usepackage{graphicx}
+\\usepackage{booktabs}
+\\usepackage{textcomp}
+\\usepackage{url}
+
+\\begin{document}
+
+\\title{${esc(doc.title)}\\\\
+{\\large ${esc(doc.subtitle)}}}
+\\author{\\IEEEauthorblockN{${esc(doc.author)}}
+\\IEEEauthorblockA{${esc(doc.affiliation)}}}
+
+\\maketitle
+
+\\begin{abstract}
+${inline(doc.abstract, ctx)}
+\\end{abstract}
+
+\\begin{IEEEkeywords}
+${esc(doc.keywords)}
+\\end{IEEEkeywords}
+
+${body}
+
+\\begin{thebibliography}{00}
+${bib}
+\\end{thebibliography}
+
+\\end{document}
+`;
+}
+
+module.exports = { renderTex };

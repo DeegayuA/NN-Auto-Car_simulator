@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "NN-Auto-Car: Evaluation of Neuroevolutionary Control Strategies for Autonomous Driving in Complex Road Topologies"
+abstract: >-
+  A browser-based 2D driving simulator on real OpenStreetMap road networks
+  (Kadawatha and Colombo, Sri Lanka), written in plain JavaScript without a
+  machine-learning framework. It compares a genetic algorithm that evolves a
+  small neural controller with rule-based baselines, imitation learning and
+  deep Q-learning under one seeded, headless evaluation protocol.
+authors:
+  - family-names: Adhikari
+    given-names: Deeghayu Suwahas
+    affiliation: "University of Moratuwa"
+repository-code: "https://github.com/DeegayuA/NN-Auto-Car_simulator"
+url: "https://auto-car-demo.netlify.app/"
+keywords:
+  - neuroevolution
+  - genetic algorithm
+  - autonomous driving
+  - OpenStreetMap
+  - imitation learning
+  - reinforcement learning
+version: "3.1"
+date-released: "2026-11-28"
