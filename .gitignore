@@ -9,5 +9,10 @@
 node_modules/
 npm-debug.log*
 
-# graft's local graph cache — regenerable, not committed (run `graft build`).
-/graft/
+# Report build intermediates: `node report/build.js` and
+# `node report/checkpoint/build.js --html` regenerate them. The delivered
+# PDFs are kept (reports/ and Docs/).
+/report/*.html
+/report/final_report.tex
+/report/figures/
+/Docs/*.html

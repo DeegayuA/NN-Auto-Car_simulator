@@ -653,6 +653,336 @@ function figArchitecture(cfg) {
   return s + S.svgClose();
 }
 
+/**
+ * System architecture for the Technical Checkpoint: the data pipeline, the
+ * per-frame agent loop, the learners and the headless evaluation. Counts come
+ * from V0 and the defaults from Config, so the figure cannot drift from the code.
+ */
+function figSystem(cfg, v0) {
+  const W = WIDE;
+  const Hh = 420;
+  const green = C.series[2];
+  const orange = C.series[1];
+  const blue = C.series[0];
+  const amber = C.series[3];
+  const MONO = `ui-monospace, SFMono-Regular, Menlo, monospace`;
+  let s = S.svgOpen(W, Hh, "System architecture");
+  s += `<defs><marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${C.muted}"/></marker></defs>`;
+
+  const band = (x, y, w, h, label) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="#f7f6f2" stroke="${C.grid}" stroke-width="1"/>` +
+    S.text(x + 10, y + 15, label, { size: F, fill: C.muted, weight: 700 });
+  const file = (x, y, name) => `<text x="${x}" y="${y}" font-size="11" fill="${C.muted}" text-anchor="middle" font-family='${MONO}'>${name}</text>`;
+  const box = (x, y, w, h, color, title, lines, fname) => {
+    let o = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#ffffff" stroke="${color}" stroke-width="1.6"/>`;
+    o += `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="4" rx="2" fill="${color}"/>`;
+    o += S.text(x + w / 2, y + 20, title, { size: 12, anchor: "middle", fill: C.ink, weight: 700 });
+    lines.forEach((ln, i) => (o += S.text(x + w / 2, y + 35 + i * 14, ln, { size: F, anchor: "middle", fill: C.ink2 })));
+    if (fname) o += file(x + w / 2, y + h - 8, fname);
+    return o;
+  };
+  const arrow = (x1, y1, x2, y2, dash = "") =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.muted}" stroke-width="1.6"${dash ? ` stroke-dasharray="${dash}"` : ""} marker-end="url(#ahs)"/>`;
+  const int0 = (v) => Math.round(v).toLocaleString("en-US");
+
+  // Band 1: OpenStreetMap to the simulated world.
+  const b1 = { y: 4, h: 104 };
+  s += band(4, b1.y, W - 8, b1.h, "DATA PIPELINE (offline fetch, then on every load)");
+  const w1 = 155, g1 = 20, y1 = b1.y + 24, h1 = 74;
+  const x1 = (i) => 14 + i * (w1 + g1) - 2;
+  const data = [
+    ["OpenStreetMap", ["Overpass extract", "ODbL, fetched once"], "fetchOsm"],
+    ["Bundled maps", [`${v0.name} r ${(v0.radiusM / 1000).toFixed(1)} km`, "Colombo (transfer)"], "maps/bundled"],
+    ["Preprocessing", ["clip · merge · simplify", "repair joins · keep LCC"], "osmImporter"],
+    ["Road world", [`${int0(v0.nodes)} nodes · ${r1(v0.roadKm)} km`, `${int0(v0.borders.segments)} border segs`], "simulationWorld"],
+  ];
+  data.forEach(([t, l, f], i) => {
+    s += box(x1(i), y1, w1, h1, green, t, l, f);
+    if (i) s += arrow(x1(i - 1) + w1 + 2, y1 + h1 / 2, x1(i) - 3, y1 + h1 / 2);
+  });
+
+  // Band 2: what happens every simulated frame.
+  const b2 = { y: 130, h: 128 };
+  s += band(4, b2.y, W - 8, b2.h, `AGENT LOOP (every frame, ${60} Hz; browser or headless)`);
+  const y2 = b2.y + 22, h2 = 76;
+  const hidden = String(cfg.net.hidden).replace(/,\s*/g, "-");
+  const loop = [
+    ["LiDAR sensor", [`${cfg.sensors.rays} beams · ${cfg.sensors.spreadDeg}° · ${cfg.sensors.rangeM} m`, "input 1 − t per beam"], "lidarArray"],
+    ["Neural network", [`${cfg.sensors.rays}-${hidden}-4 MLP`, "logistic units, step 0.5"], "brainModel"],
+    ["Vehicle", ["forward · left · right · rev", "kinematics · collision"], "autonomousVehicle"],
+    ["Driving task", ["progress = Dijkstra m", "7 termination rules"], "drivingTask"],
+  ];
+  loop.forEach(([t, l, f], i) => {
+    s += box(x1(i), y2, w1, h2, orange, t, l, f);
+    if (i) s += arrow(x1(i - 1) + w1 + 2, y2 + h2 / 2, x1(i) - 3, y2 + h2 / 2);
+  });
+  // next frame: from the task back to the sensor, under the boxes
+  const yl = y2 + h2 + 10;
+  s += `<path d="M${x1(3) + w1 / 2} ${y2 + h2 + 1} V${yl} H${x1(0) + w1 / 2} V${y2 + h2 + 4}" fill="none" stroke="${C.muted}" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ahs)"/>`;
+  s += S.text((x1(1) + x1(2) + w1) / 2, yl + 14, "next frame: new pose, new readings", { size: F, anchor: "middle", fill: C.muted });
+  // the world feeds the sensor (borders) and the task (graph)
+  s += arrow(x1(3) + w1 / 2, y1 + h1 + 2, x1(3) + w1 / 2, y2 - 3);
+  s += S.text(x1(3) + w1 / 2 - 8, (y1 + h1 + y2) / 2 + 4, "borders, road graph", { size: F, fill: C.muted, anchor: "end" });
+
+  // Band 3: learners (left) and the evaluation harness (right).
+  const b3 = { y: 284, h: 112 };
+  const half = (W - 8 - 10) / 2;
+  s += band(4, b3.y, half, b3.h, "LEARNING AND BASELINES");
+  s += band(4 + half + 10, b3.y, half, b3.h, "EVALUATION (headless Node, seeded)");
+  const w3 = (half - 30) / 2, h3 = 38, y3 = b3.y + 22;
+  const cell = (gx, col, row) => [gx + 10 + col * (w3 + 10), y3 + row * (h3 + 6)];
+  const small = (x, y, color, title, line) => {
+    let o = `<rect x="${x}" y="${y}" width="${w3}" height="${h3}" rx="6" fill="#ffffff" stroke="${color}" stroke-width="1.4"/>`;
+    o += S.text(x + w3 / 2, y + 16, title, { size: F, anchor: "middle", fill: C.ink, weight: 700 });
+    o += S.text(x + w3 / 2, y + 31, line, { size: F, anchor: "middle", fill: C.ink2 });
+    return o;
+  };
+  const learn = [
+    ["GA (Milestone 1)", "roulette · crossover · σ"],
+    ["GA-G (improved)", "random starts · K = 3 · val"],
+    ["Rule baselines", "FSM · PID, grid-tuned"],
+    ["Extensions", "DAgger · DQN · hybrid"],
+  ];
+  learn.forEach(([t, l], i) => {
+    const [x, y] = cell(4, i % 2, i >> 1);
+    s += small(x, y, blue, t, l);
+  });
+  const evalBoxes = [
+    ["Seeded runner", "one fork per seed"],
+    ["Held-out splits", "20 val · 40 test · Colombo"],
+    ["Metrics", "progress · MDBF · jerk"],
+    ["Statistics", "CI · Wilcoxon · Holm · δ"],
+  ];
+  evalBoxes.forEach(([t, l], i) => {
+    const [x, y] = cell(4 + half + 10, i % 2, i >> 1);
+    s += small(x, y, amber, t, l);
+  });
+  // fitness up from the loop, champions across to the evaluation
+  const xl = x1(1) + w1 / 2;
+  s += arrow(xl, b2.y + b2.h + 1, xl, b3.y - 3);
+  s += S.text(xl + 8, b3.y - 9, "fitness per run → next population or update", { size: F, fill: C.muted });
+  s += arrow(4 + half - 2, b3.y + b3.h / 2, 4 + half + 12, b3.y + b3.h / 2);
+
+  s += S.text(W / 2, Hh - 6, "Same sources in the browser app (index.html, core/, ui/) and in Node (tests/headless.js); no build step, no ML framework", {
+    size: F,
+    anchor: "middle",
+    fill: C.ink2,
+  });
+  return s + S.svgClose();
+}
+
+/** Grouped bars of shares (0..1) per category for two series, inside a panel box. */
+function sharePanel({ x, y, w, h, title, cats, series, yMax }) {
+  let s = S.text(x, y - 8, title, { size: F, fill: C.ink, weight: 600 });
+  const plotH = h - 34;
+  const ticksY = [0, yMax / 2, yMax];
+  const sy = (v) => y + plotH - (v / yMax) * plotH;
+  for (const t of ticksY) {
+    s += `<line x1="${x + 26}" y1="${sy(t)}" x2="${x + w}" y2="${sy(t)}" stroke="${C.grid}"/>`;
+    s += S.text(x + 22, sy(t), `${Math.round(t * 100)}`, { size: F, fill: C.muted, anchor: "end", baseline: "middle" });
+  }
+  const gw = (w - 30) / cats.length;
+  const bw = Math.min(9, (gw - 4) / series.length);
+  cats.forEach((c, i) => {
+    const gx = x + 30 + i * gw + (gw - bw * series.length) / 2;
+    series.forEach((ser, k) => {
+      const v = ser.values[i] || 0;
+      s += `<rect x="${r1(gx + k * bw)}" y="${r1(sy(v))}" width="${r1(bw - 1)}" height="${r1(Math.max(0, y + plotH - sy(v)))}" fill="${ser.color}"/>`;
+    });
+    s += S.text(x + 30 + i * gw + gw / 2, y + plotH + 14, c, { size: F, fill: C.muted, anchor: "middle" });
+  });
+  s += `<line x1="${x + 26}" y1="${y + plotH}" x2="${x + w}" y2="${y + plotH}" stroke="${C.axis}"/>`;
+  return s;
+}
+
+/** EDA: the road networks of the training city and the transfer city (V8). */
+function figEdaNetwork(v8) {
+  const W = WIDE, Hh = 300;
+  const K = v8.network.kadawatha, Co = v8.network.colombo;
+  let s = frame(W, Hh, "Road networks: Kadawatha (training) and Colombo Fort (transfer)", "Shares in %; histograms over junction-to-junction links and bends at degree-2 nodes (bins under 1% in both left out)");
+  const blue = C.series[0], orange = C.series[1];
+  const classes = ["residential", "living_street", "tertiary", "primary", "secondary", "trunk", "motorway"];
+  const label = { residential: "res", living_street: "lane", tertiary: "ter", primary: "pri", secondary: "sec", trunk: "trk", motorway: "mwy" };
+  const kmShare = (net) => {
+    const tot = Object.values(net.kmByClass).reduce((a, b) => a + b.km, 0);
+    return classes.map((c) => (net.kmByClass[c]?.km || 0) / tot);
+  };
+  const top = 106, ph = 150;
+  s += sharePanel({ x: 6, y: top, w: 250, h: ph + 34, title: "Road length by class", cats: classes.map((c) => label[c]), series: [{ color: blue, values: kmShare(K) }, { color: orange, values: kmShare(Co) }], yMax: 0.6 });
+  // Open-ended tail bins that hold under 1% in both cities are left out so the labels stay legible.
+  const keep = (key) => K[key].histogram.map((b, i) => b.share >= 0.01 || (Co[key].histogram[i]?.share || 0) >= 0.01);
+  const hist = (net, key) => net[key].histogram.filter((_, i) => keep(key)[i]);
+  const binLabel = (b) => (b.to === null ? `${b.from}+` : `${b.from}`);
+  const jj = hist(K, "junctionToJunctionM");
+  s += sharePanel({ x: 268, y: top, w: 206, h: ph + 34, title: "Junction spacing (m, from)", cats: jj.map(binLabel), series: [{ color: blue, values: jj.map((b) => b.share) }, { color: orange, values: hist(Co, "junctionToJunctionM").map((b) => b.share) }], yMax: 0.4 });
+  const tb = hist(K, "turnAtDegree2Deg");
+  s += sharePanel({ x: 486, y: top, w: 208, h: ph + 34, title: "Bend at a degree-2 node (°, from)", cats: tb.map(binLabel), series: [{ color: blue, values: tb.map((b) => b.share) }, { color: orange, values: hist(Co, "turnAtDegree2Deg").map((b) => b.share) }], yMax: 0.4 });
+  s += legend(12, 60, [
+    { label: `Kadawatha: ${r1(K.roadKm)} km, ${pctTxt(K.oneWay.shareOfKm)} one-way, ${pctTxt(K.deadEndShare.ofNodes)} dead-end nodes`, color: blue, kind: "box" },
+    { label: `Colombo Fort: ${r1(Co.roadKm)} km, ${pctTxt(Co.oneWay.shareOfKm)} one-way, ${pctTxt(Co.deadEndShare.ofNodes)} dead-end nodes`, color: orange, kind: "box" },
+  ], W).svg;
+  return s + S.svgClose();
+}
+const pctTxt = (v) => `${Math.round(v * 100)}%`;
+
+/** EDA: what the five beams read and which actuators fire (V8, validation poses). */
+function figEdaSensors(v8) {
+  const W = WIDE, Hh = 262;
+  const arms = v8.sensors.arms;
+  const fsm = arms["FSM (tuned)"];
+  let s = frame(W, Hh, "Sensor and action data on the validation poses", `Tuned FSM, ${fsm.samples.toLocaleString("en-US")} samples (every ${v8.sensors.sampleEvery}rd frame); reading 1 − t, 0 = nothing within ${22} m`);
+  const beams = ["L45", "L22", "C", "R22", "R45"];
+  // Panel A: reading distribution per beam, as a heat strip of 20 bins.
+  const ax = 46, ay = 70, cw = 9.5, rh = 24;
+  s += S.text(6, ay - 10, "Reading per beam (share of samples)", { size: F, fill: C.ink, weight: 600 });
+  const heat = (t) => {
+    const a = Math.min(1, Math.pow(t, 0.6));
+    const mix = (c0, c1) => Math.round(c0 + (c1 - c0) * a);
+    return `rgb(${mix(245, 42)},${mix(247, 120)},${mix(250, 214)})`;
+  };
+  fsm.beams.forEach((b, i) => {
+    const tot = b.histogram.reduce((a, v) => a + v, 0);
+    const mx = Math.max(...b.histogram) / tot;
+    s += S.text(ax - 6, ay + i * rh + rh / 2, beams[i], { size: F, fill: C.muted, anchor: "end", baseline: "middle" });
+    b.histogram.forEach((v, k) => {
+      s += `<rect x="${r1(ax + k * cw)}" y="${ay + i * rh + 2}" width="${r1(cw - 1)}" height="${rh - 4}" fill="${heat(v / tot / mx)}"/>`;
+    });
+  });
+  s += S.text(ax, ay + 5 * rh + 14, "0", { size: F, fill: C.muted });
+  s += S.text(ax + 20 * cw, ay + 5 * rh + 14, "1 (close)", { size: F, fill: C.muted, anchor: "end" });
+  // Panel B: correlation between beams.
+  const bx = 270, by = 70, cs = 26;
+  s += S.text(bx - 34, by - 10, "Correlation between beams", { size: F, fill: C.ink, weight: 600 });
+  fsm.beamCorrelation.forEach((row, i) => {
+    s += S.text(bx - 6, by + i * cs + cs / 2, beams[i], { size: F, fill: C.muted, anchor: "end", baseline: "middle" });
+    row.forEach((v, k) => {
+      const col = v >= 0 ? `rgba(42,120,214,${(Math.abs(v) * 0.85).toFixed(2)})` : `rgba(227,73,72,${(Math.abs(v) * 0.85).toFixed(2)})`;
+      s += `<rect x="${bx + k * cs}" y="${by + i * cs}" width="${cs - 2}" height="${cs - 2}" fill="${i === k ? "#e9e8e3" : col}"/>`;
+      if (i !== k) s += S.text(bx + k * cs + (cs - 2) / 2, by + i * cs + (cs - 2) / 2, (Math.abs(v) < 0.05 ? "0.0" : v.toFixed(1)).replace("-", "−"), { size: 10, fill: Math.abs(v) > 0.5 ? "#fff" : C.ink2, anchor: "middle", baseline: "middle" });
+    });
+  });
+  // Panel C: how often each actuator is on.
+  const order = ["FSM (tuned)", "Autopilot (privileged)", "Random network"];
+  const names = { "FSM (tuned)": "FSM", "Autopilot (privileged)": "Autopilot", "Random network": "Random net" };
+  const acts = ["forward", "left", "right", "reverse"];
+  s += sharePanel({
+    x: 430, y: 72, w: 264, h: 160, title: "Actuator on (% of samples)",
+    cats: ["forward", "left", "right", "reverse"],
+    series: order.filter((a) => arms[a]).map((a, i) => ({ color: [C.series[1], C.series[5], C.muted][i], values: acts.map((x) => arms[a].actionShare[x] || 0) })),
+    yMax: 1,
+  });
+  s += legend(436, Hh - 6, order.filter((a) => arms[a]).map((a, i) => ({ label: names[a], color: [C.series[1], C.series[5], C.muted][i], kind: "box" })), W).svg;
+  return s + S.svgClose();
+}
+
+/**
+ * Where held-out runs crash (V4 records with termination fields): one small
+ * map per controller, crashes near a junction (within the first V10 radius)
+ * in red, elsewhere in dark grey.
+ */
+function figCrashMap(env, v4, v10, arms) {
+  const { world } = env;
+  const pts = world.graph.points;
+  const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x));
+  const minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y));
+  const W = WIDE, top = 62, Hh = 300;
+  const R = v10.radiiM[0];
+  const pw = (W - 8) / arms.length;
+  const sc = Math.min((pw - 14) / (maxX - minX), (Hh - top - 8) / (maxY - minY));
+  let s = frame(W, Hh, "Where held-out runs crash (V4, all seeds and test poses)", `Red: within ${R} m of a junction (degree ≥ 3); grey: elsewhere`);
+  let roads = "";
+  arms.forEach(([arm, label], i) => {
+    const ox = 4 + i * pw + (pw - (maxX - minX) * sc) / 2;
+    const tx = (x) => r1(ox + (x - minX) * sc), ty = (y) => r1(top + 14 + (y - minY) * sc);
+    let d = "";
+    for (const seg of world.graph.segments) d += `M${tx(seg.p1.x)} ${ty(seg.p1.y)}L${tx(seg.p2.x)} ${ty(seg.p2.y)}`;
+    roads += `<path d="${d}" stroke="${C.grid}" stroke-width="0.6" fill="none" stroke-linecap="round"/>`;
+    const crashes = v4.records.filter((r) => r.arm === arm && r.cause === "collision" && r.end);
+    const near = crashes.filter((r) => r.end.junctionDistM <= R).length;
+    let dots = "";
+    for (const r of crashes) {
+      const c = r.end.junctionDistM <= R ? C.critical : C.ink2;
+      dots += `<circle cx="${tx(r.end.x)}" cy="${ty(r.end.y)}" r="2.2" fill="${c}" fill-opacity="0.7"/>`;
+    }
+    s += S.text(4 + i * pw + pw / 2, top + 4, `${label}: ${crashes.length} crashes, ${crashes.length ? Math.round((100 * near) / crashes.length) : 0}% near a junction`, { size: F, fill: C.ink, anchor: "middle", weight: 600 });
+    roads += dots;
+  });
+  return s + roads + S.svgClose();
+}
+
+/** V10: share of crashes near a junction per controller, against the share of road there. */
+function figJunctionRisk(v10, armsOrder) {
+  const W = COL;
+  const R = v10.radiiM[0];
+  const base = v10.baseRate.withinM[R];
+  const rows = armsOrder.filter(([a]) => v10.arms[a]?.junction);
+  const labelW = 118, x0 = labelW + 8, x1 = W - 34, barH = 12, gap = 6, top = 66;
+  const Hh = top + rows.length * (barH + gap) + 30;
+  const xMax = Math.max(0.6, ...rows.map(([a]) => v10.arms[a].junction.within[R].hi)) * 1.05;
+  const sx = (v) => x0 + (v / xMax) * (x1 - x0);
+  let s = frame(W, Hh, `Crashes within ${R} m of a junction (V10)`, `Share of each controller's crashes; 95% CI over test poses`);
+  s += `<line x1="${r1(sx(base))}" y1="${top - 6}" x2="${r1(sx(base))}" y2="${top + rows.length * (barH + gap)}" stroke="${C.ink2}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+  s += S.text(sx(base) + 4, top - 8, `road length there: ${Math.round(base * 100)}%`, { size: F, fill: C.ink2 });
+  rows.forEach(([a, label], i) => {
+    const w = v10.arms[a].junction.within[R];
+    const y = top + i * (barH + gap);
+    s += `<rect x="${x0}" y="${y}" width="${r1(Math.max(1, sx(w.share) - x0))}" height="${barH}" rx="2" fill="${C.series[0]}" opacity="0.85"/>`;
+    s += `<line x1="${r1(sx(w.lo))}" y1="${y + barH / 2}" x2="${r1(sx(w.hi))}" y2="${y + barH / 2}" stroke="${C.ink}" stroke-width="1.2"/>`;
+    s += S.text(x0 - 6, y + barH / 2, label, { size: F, fill: C.ink, anchor: "end", baseline: "middle" });
+    s += S.text(Math.min(W - 4, sx(w.hi) + 4), y + barH / 2, `×${w.relativeRisk.toFixed(1)}`, { size: F, fill: C.ink2, baseline: "middle", anchor: sx(w.hi) + 30 > W ? "end" : "start" });
+  });
+  const ax = top + rows.length * (barH + gap) + 4;
+  for (const t of [0, 0.25, 0.5]) if (t <= xMax) s += S.text(sx(t), ax + 12, `${t * 100}%`, { size: F, fill: C.muted, anchor: "middle" });
+  return s + S.svgClose();
+}
+
+/**
+ * The generalisation gap: validation and test progress per controller, with
+ * the Milestone 1 GA's progress from its own training start as a reference.
+ */
+function figGeneralisation(v1, v2, v4, v7) {
+  const W = WIDE, Hh = 300, top = 74, plotH = 170;
+  const champVal = (r) => r.valMean ?? r.champion?.valMean ?? r.selected?.valMean ?? null;
+  const meanOf = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const rows = [
+    { label: "FSM tuned", val: v1.tuned.fsm.valMean, test: v4.summary["FSM (tuned)"] },
+    { label: "PID tuned", val: v1.tuned.pid.valMean, test: v4.summary["PID (tuned)"] },
+    { label: "GA (M1)", val: v2.summary.roulette.valMean.mean, test: v4.summary["GA roulette (Milestone 1)"] },
+    ...v7.config.arms.map((a) => {
+      const vals = v7.runs.filter((r) => r.arm === a.id).map(champVal).filter(Number.isFinite);
+      return { label: a.id === "DR+K3+VS" ? "GA-G" : a.id.replace("DR+VS 90g", "DR+VS 90g"), val: vals.length ? meanOf(vals) : NaN, test: v4.summary[a.name], hl: a.id === "DR+K3+VS" };
+    }),
+  ].filter((r) => r.test);
+  const ceiling = v2.summary.roulette.bestEver.mean;
+  const yMax = Math.ceil((ceiling * 1.08) / 250) * 250;
+  const x0 = 46, x1 = W - 10;
+  const gw = (x1 - x0) / rows.length, bw = Math.min(22, gw / 3);
+  const sy = (v) => top + plotH - (v / yMax) * plotH;
+  let s = frame(W, Hh, "Generalisation: validation and test progress (m)", "Bars: mean progress; whisker: 95% CI on the 40 test poses; GA-G and its components from V7");
+  for (const t of S.ticks(yMax, 4)) {
+    s += `<line x1="${x0}" y1="${r1(sy(t))}" x2="${x1}" y2="${r1(sy(t))}" stroke="${C.grid}"/>`;
+    s += S.text(x0 - 6, sy(t), S.fmt(t), { size: F, fill: C.muted, anchor: "end", baseline: "middle" });
+  }
+  s += `<line x1="${x0}" y1="${r1(sy(ceiling))}" x2="${x1}" y2="${r1(sy(ceiling))}" stroke="${C.ink2}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
+  s += S.text(x1, sy(ceiling) - 5, `GA (M1) from its own training start: ${S.fmt(ceiling)} m`, { size: F, fill: C.ink2, anchor: "end" });
+  const cVal = "#9ec3ec", cTest = C.series[0];
+  rows.forEach((r, i) => {
+    const cx = x0 + i * gw + gw / 2;
+    if (Number.isFinite(r.val)) s += `<rect x="${r1(cx - bw - 1)}" y="${r1(sy(r.val))}" width="${r1(bw)}" height="${r1(top + plotH - sy(r.val))}" fill="${cVal}"/>`;
+    const t = r.test.progress.mean, c = r.test.progressCI;
+    s += `<rect x="${r1(cx + 1)}" y="${r1(sy(t))}" width="${r1(bw)}" height="${r1(top + plotH - sy(t))}" fill="${r.hl ? C.series[1] : cTest}"/>`;
+    s += `<line x1="${r1(cx + 1 + bw / 2)}" y1="${r1(sy(c.lo))}" x2="${r1(cx + 1 + bw / 2)}" y2="${r1(sy(c.hi))}" stroke="${C.ink}" stroke-width="1.2"/>`;
+    s += S.text(cx, top + plotH + 15, r.label, { size: F, fill: r.hl ? C.ink : C.ink2, anchor: "middle", weight: r.hl ? 700 : 400 });
+  });
+  s += `<line x1="${x0}" y1="${top + plotH}" x2="${x1}" y2="${top + plotH}" stroke="${C.axis}"/>`;
+  s += legend(x0, 58, [
+    { label: "validation (20 poses)", color: cVal, kind: "box" },
+    { label: "test (40 poses)", color: cTest, kind: "box" },
+    { label: "test, GA-G", color: C.series[1], kind: "box" },
+  ], W).svg;
+  return s + S.svgClose();
+}
+
 /* ------------------------------------------------------------------ */
 function main() {
   fs.mkdirSync(FIGS, { recursive: true });
@@ -677,6 +1007,28 @@ function main() {
   write("fig_v3_ablation_sense.svg", figAblation(v5, v5.groups.beams, "Ablation: LiDAR beams (V5)", [{ name: "beams", value: (r) => String(r.overrides["sensors.rays"] ?? env.cfg.sensors.rays) }, { name: "params", value: (r) => String(r.parameters), after: true }]));
   write("fig_v3_routes.svg", figRoutes(v6));
   write("fig_v3_architecture.svg", figArchitecture(env.cfg));
+  write("fig_v3_system.svg", figSystem(env.cfg, v0));
+
+  // Newer result files (Technical Checkpoint); each figure appears once its file exists.
+  const maybe = (n) => (fs.existsSync(path.join(RESULTS, n)) ? read(n) : null);
+  const v8 = maybe("v8_eda.json");
+  if (v8) {
+    write("fig_v3_eda_network.svg", figEdaNetwork(v8));
+    write("fig_v3_eda_sensors.svg", figEdaSensors(v8));
+  }
+  const v7 = maybe("v7_generalisation.json");
+  if (v7 && Object.keys(v4.summary).some((a) => /GA-G/.test(a))) write("fig_v3_generalisation.svg", figGeneralisation(read("v1_baselines.json"), v2, v4, v7));
+  const v10 = maybe("v10_failures.json");
+  if (v10 && v4.records.some((r) => r.end)) {
+    const crashArms = [["GA roulette (Milestone 1)", "GA (Milestone 1)"], ["GA-G (improved)", "GA-G"], ["FSM (tuned)", "FSM, tuned"]].filter(([a]) => v4.summary[a]);
+    write("fig_v3_crashes.svg", figCrashMap(env, v4, v10, crashArms));
+    const riskArms = [
+      ["GA roulette (Milestone 1)", "GA (Milestone 1)"], ["GA-G (improved)", "GA-G (improved)"], ["GA tournament", "GA tournament"],
+      ["GA clone-and-mutate (v2.1)", "GA clone (v2.1)"], ["DAgger (FSM teacher)", "DAgger"], ["Hybrid (DAgger → GA)", "Hybrid"],
+      ["FSM (tuned)", "FSM tuned"], ["PID (tuned)", "PID tuned"], ["Double DQN", "Double DQN"], ["Random network", "Random network"],
+    ];
+    write("fig_v3_junction_risk.svg", figJunctionRisk(v10, riskArms));
+  }
   console.log("Done.");
 }
 

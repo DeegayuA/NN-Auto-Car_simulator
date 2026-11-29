@@ -33,7 +33,8 @@ class BaseMap {
       },
    };
    static FALLBACK = "hot"; // needs no key and works from file://
-   static DARK_ALPHA = 0.4; // light-only tiles over the dark land
+   static DARK_ALPHA = 0.15; // light-only tiles over the dark land: faint, so the map keeps the dark theme
+   static LIGHT_ALPHA = 0.6; // softened so raster roads that drift from the loaded OSM roads stay in the background
    static TILE_PX = 256; // CSS px a tile is drawn at (±40 % between zoom levels)
    static CACHE = 400; // images kept; the least recently drawn go first
    static MAX_LOADING = 16; // requests in flight
@@ -98,7 +99,7 @@ class BaseMap {
       const y0 = Math.max(0, Math.floor(-by / ay)), y1 = Math.min(n - 1, Math.floor((cam.height - by) / ay));
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = dark && !src.themed ? BaseMap.DARK_ALPHA : 1;
+      ctx.globalAlpha = src.themed ? 1 : dark ? BaseMap.DARK_ALPHA : BaseMap.LIGHT_ALPHA;
       const dpr = cam.dpr;
       const wanted = [];
       for (let ty = y0; ty <= y1; ty++) {
