@@ -55,7 +55,7 @@
 
 :root,
 [data-theme="light"] {
-   color-scheme: light;
+   color-scheme: only light; /* "only": the browser must not darken it (Chrome Auto Dark Mode); the app has its own dark theme */
    --map: #f2efe9;
    --surface: #fbfaf8;
    --well: #f1eee9;
@@ -3543,8 +3543,14 @@ select.input {
    white-space: nowrap;
 }
 
-:root[data-sidebar="collapsed"] .brand-sub {
-   display: none;
+:root[data-sidebar="collapsed"] .brand-text {
+   display: none; /* an empty box here would still take the gap and push the logo off centre */
+}
+
+:root[data-sidebar="collapsed"] .brand {
+   justify-content: center;
+   padding-right: 0;
+   padding-left: 0;
 }
 
 .side-tools .icon-btn,
@@ -3806,6 +3812,74 @@ dialog.help {
 
 dialog.help::backdrop {
    background: rgb(14 16 20 / 0.35);
+}
+
+/* HUD: speed as a vertical bar that rises and falls with it (red over the limit), and how much of
+   the route the car has driven as a 0-100 % bar across the bottom. */
+.hud-speed {
+   padding-left: 20px;
+}
+
+.hud-speed::before,
+.hud-speed::after {
+   top: 10px;
+   right: auto;
+   bottom: 10px;
+   left: 9px;
+   width: 4px;
+   height: auto;
+   border-radius: 2px;
+}
+
+.hud-speed::after {
+   transform: scaleY(var(--gauge, 0));
+   transform-origin: 50% 100%;
+   transition: transform 200ms var(--ease-out);
+}
+
+.hud-route {
+   display: flex;
+   align-items: center;
+   gap: var(--s2);
+   padding: 0 12px 9px;
+   color: var(--ink-3);
+   font-size: var(--fs-xs);
+   font-variant-numeric: tabular-nums;
+}
+
+.hud-route-track {
+   position: relative;
+   flex: 1;
+   height: 5px;
+   overflow: hidden;
+   border-radius: 3px;
+   background: var(--well-2);
+}
+
+.hud-route-fill {
+   position: absolute;
+   inset: 0;
+   border-radius: 3px;
+   background: var(--lead);
+   transform: scaleX(var(--done, 0));
+   transform-origin: left;
+   transition: transform 300ms var(--ease-out);
+}
+
+.hud-route-pct {
+   min-width: 3.2em;
+   color: var(--ink);
+   font-weight: 600;
+   text-align: right;
+}
+
+/* On Netlify's free plan the host adds its own badge in the bottom-right corner, which that plan
+   does not let a site hide. On phones the sheet then rests higher, so the badge covers none of
+   its controls; opened as a file (no badge) nothing changes. */
+@media (max-width: 768px) {
+   :root:has(script[data-nf-variant]) {
+      --peek: 128px;
+   }
 }
 
 /* The overview map sits top right with notices under it, clear of the bottom-right corner

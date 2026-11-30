@@ -371,6 +371,15 @@ class ControlPanel {
 
       ControlPanel.#text(ui.hudProgress, ControlPanel.#fmtDistance(lead.progressM));
       ControlPanel.#text(ui.hudBest, ControlPanel.#fmtDistance(Math.max(lead.bestM || 0, lead.progressM || 0)));
+      // Route completed: the farthest the car got along its route, against the route's length.
+      const done = lead.routeM > 0 && Number.isFinite(lead.progressM) ? Math.max(0, Math.min(1, lead.progressM / lead.routeM)) : null;
+      ControlPanel.#hide(ui.hudRoute, done == null);
+      if (done != null) {
+         const pct = Math.round(done * 100);
+         ui.hudRoute.style.setProperty("--done", done.toFixed(3));
+         ControlPanel.#text(ui.hudRoutePct, `${pct}%`);
+         ControlPanel.#attr(ui.hudRouteBar, "aria-valuenow", String(pct));
+      }
 
       this.#updateRoad(lead.road || null, lead.laneSide || null);
 

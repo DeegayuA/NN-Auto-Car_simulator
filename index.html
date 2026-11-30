@@ -7,11 +7,12 @@
    <meta name="description" content="Browser driving simulator on real OpenStreetMap roads from Sri Lanka. Watch cars learn to drive with neuroevolution, imitation learning and deep reinforcement learning.">
    <meta name="author" content="Deeghayu Suwahas Adhikari">
    <meta name="color-scheme" content="light dark">
+   <meta name="darkreader-lock"><!-- the app has its own dark theme: Dark Reader stays out -->
    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d2024'/%3E%3Cpath d='M9 26c0-8 14-7 14-15V6' stroke='%23fcd6a4' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='7' r='3.5' fill='%232563eb'/%3E%3C/svg%3E">
    <link rel="preconnect" href="https://fonts.googleapis.com">
    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-   <link rel="stylesheet" href="style.css?v=18">
+   <link rel="stylesheet" href="style.css?v=21">
    <script>
       // First paint: saved theme (else the OS preference) and sidebar state, so nothing jumps once the app starts.
       // The key must match Config.STORAGE_KEY in core/config.js.
@@ -333,6 +334,11 @@
                      <dd><span class="hud-val hud-status" id="hud-status" data-tone="ok">Driving</span><span class="hud-sub" id="hud-extra-cell" hidden><span id="hud-extra-label"></span> <span class="hud-sub-num" id="hud-extra">–</span><span id="hud-cars"></span></span></dd>
                   </div>
                </dl>
+               <div class="hud-route" id="hud-route" title="How much of the route the car has driven" hidden>
+                  <span aria-hidden="true">Route</span>
+                  <span class="hud-route-track" role="progressbar" id="hud-route-bar" aria-label="Route completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="hud-route-fill"></span></span>
+                  <span class="hud-route-pct" id="hud-route-pct">0%</span>
+               </div>
             </section>
 
             <!-- Top right: the overview map, then notices under it (on phones both keep their own places) -->
@@ -486,8 +492,8 @@
    <script src="ui/neuroVisualizer.js?v=5"></script>
    <script src="ui/charts.js?v=6"></script>
    <script src="ui/tour.js?v=1"></script>
-   <script src="ui/controlPanel.js?v=18"></script>
-   <script src="core/appEngine.js?v=14"></script>
+   <script src="ui/controlPanel.js?v=19"></script>
+   <script src="core/appEngine.js?v=15"></script>
    <script src="main.js?v=5"></script>
 </body>
 </html>
