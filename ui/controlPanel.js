@@ -169,6 +169,8 @@ class ControlPanel {
       this.#setCollapsed(document.documentElement.dataset.sidebar === "collapsed", false);
       this.#setSheet("peek");
       this.mobile.addEventListener("change", () => this.#setSheet(this.#sheet));
+      window.addEventListener("resize", () => this.#placeIndicator());
+      document.fonts?.ready.then(() => this.#placeIndicator());
       this.#renderValues();
       this.#applyThemeHint();
    }
@@ -767,6 +769,21 @@ class ControlPanel {
       }
       this.#chartAt = 0;
       if (this.snap) this.#drawChart(this.snap.series || []);
+      requestAnimationFrame(() => this.#placeIndicator());
+   }
+
+   /** The pill that slides under the chosen section tab (the CSS hides it on the rail and on phones). */
+   #placeIndicator() {
+      const tab = this.ui[`tab${ControlPanel.#cap(this.#section)}`];
+      const nav = tab && tab.parentElement;
+      if (!nav) return;
+      let pill = nav.querySelector(".nav-indicator");
+      if (!pill) {
+         pill = ControlPanel.#el("span", { class: "nav-indicator", "aria-hidden": "true" });
+         nav.prepend(pill);
+      }
+      pill.style.width = `${tab.offsetWidth}px`;
+      pill.style.transform = `translateX(${tab.offsetLeft}px)`;
    }
 
    #toggleSidebar() {
@@ -786,6 +803,7 @@ class ControlPanel {
       if (persist) ControlPanel.#save(ControlPanel.STORE.sidebar, collapsed ? "collapsed" : "expanded");
       this.#chartAt = 0;
       if (!collapsed && this.snap) requestAnimationFrame(() => this.snap && this.#drawChart(this.snap.series || []));
+      if (!collapsed) requestAnimationFrame(() => this.#placeIndicator());
    }
 
    /** Phone bottom sheet: 'peek' (tabs only) | 'half' | 'full'. On desktop the sidebar ignores it. */

@@ -3496,6 +3496,329 @@ select.input {
    }
 }
 
+/* =====================================================================
+   Design system v4: one look for every panel, control and overlay.
+   Layout and behaviour stay as above; this layer sets size, shape, depth
+   and motion. Controls are 36 px (30 px small) with 10 px corners, cards
+   14 px, floating surfaces are frosted glass, and a keyboard focus ring
+   shows on every control.
+   ===================================================================== */
+:root {
+   --r-ctl: 10px;
+   --r-card: 14px;
+   --h-ctl: 36px;
+   --h-ctl-sm: 30px;
+   --ring: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent);
+   --lift: 0 1px 2px rgb(30 26 20 / 0.06), 0 6px 16px -6px rgb(30 26 20 / 0.2);
+}
+
+/* 1. Header and section tabs: a brand lockup, and a pill that slides to the chosen tab. */
+.brand {
+   padding: 14px var(--s2) 12px var(--s4);
+}
+
+.brand-mark {
+   width: 28px;
+   height: 28px;
+}
+
+.brand-text {
+   display: grid;
+   min-width: 0;
+}
+
+.brand-name {
+   font-size: 16px;
+   font-weight: 650;
+   letter-spacing: -0.015em;
+   line-height: 1.2;
+}
+
+.brand-sub {
+   margin: 0;
+   overflow: hidden;
+   color: var(--ink-3);
+   font-size: var(--fs-xs);
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+:root[data-sidebar="collapsed"] .brand-sub {
+   display: none;
+}
+
+.side-tools .icon-btn,
+.side-toggle {
+   border-radius: 9px;
+}
+
+.side-nav {
+   position: relative;
+}
+
+.nav-tab {
+   z-index: 1;
+}
+
+.nav-indicator {
+   position: absolute;
+   top: 3px;
+   bottom: 3px;
+   left: 0;
+   width: 0;
+   border-radius: 8px;
+   background: var(--surface);
+   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px -2px rgb(0 0 0 / 0.14);
+   pointer-events: none;
+   transition: transform 280ms var(--ease-out), width 280ms var(--ease-out);
+}
+
+:root[data-sidebar="collapsed"] .nav-indicator {
+   display: none;
+}
+
+@media (min-width: 769px) {
+   :root:not([data-sidebar="collapsed"]) .nav-tab[aria-selected="true"] {
+      background: transparent;
+      box-shadow: none;
+   }
+}
+
+@media (max-width: 768px) {
+   .nav-indicator {
+      display: none;
+   }
+}
+
+/* 2. Buttons: primary in ink, secondary on the surface, quiet red for actions that throw work away. */
+.btn {
+   height: var(--h-ctl);
+   padding: 0 14px;
+   border-radius: var(--r-ctl);
+   font-weight: 550;
+   letter-spacing: -0.005em;
+   box-shadow: 0 1px 1px rgb(30 26 20 / 0.04);
+}
+
+.btn:hover:not(:disabled) {
+   border-color: var(--line-strong);
+}
+
+.btn-primary {
+   box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.btn-primary:hover:not(:disabled) {
+   transform: translateY(-1px);
+   box-shadow: 0 6px 14px -4px rgb(0 0 0 / 0.3);
+}
+
+.btn-sm {
+   height: var(--h-ctl-sm);
+   padding: 0 11px;
+   border-radius: 9px;
+}
+
+.btn-danger-quiet {
+   color: var(--danger);
+}
+
+.btn-danger-quiet:hover:not(:disabled) {
+   border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+   background: var(--danger-well);
+}
+
+.btn:focus-visible,
+.chip:focus-visible,
+.icon-btn:focus-visible,
+.nav-tab:focus-visible,
+.seg button:focus-visible,
+.pb-btn:focus-visible {
+   outline: none;
+   box-shadow: var(--ring);
+}
+
+/* 3. Driver chips: bigger targets, a clear chosen state. */
+.chip {
+   height: 32px;
+   padding: 0 12px;
+   font-weight: 500;
+}
+
+.chip:hover {
+   border-color: var(--line-strong);
+}
+
+.chip[aria-pressed="true"] {
+   box-shadow: 0 3px 10px -3px rgb(0 0 0 / 0.35);
+}
+
+/* 4. Live numbers: each one a small tile with a big figure. */
+.stat-grid {
+   gap: 8px;
+}
+
+.stat {
+   padding: 8px 10px;
+   border-left: 0;
+   border-radius: var(--r-ctl);
+   background: color-mix(in srgb, var(--well) 75%, transparent);
+}
+
+.stat dd {
+   font-size: 17px;
+   font-weight: 650;
+   letter-spacing: -0.01em;
+}
+
+/* 5. Form controls: one height, soft corners, a focus ring. */
+.input {
+   height: 38px;
+   border-color: var(--line-control);
+   border-radius: var(--r-ctl);
+   transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.input:hover {
+   border-color: var(--line-strong);
+}
+
+.input:focus,
+.input:focus-visible {
+   border-color: var(--focus);
+   outline: none;
+   box-shadow: var(--ring);
+}
+
+.seg {
+   padding: 3px;
+   border-radius: var(--r-ctl);
+}
+
+.seg button {
+   height: 30px;
+   border-radius: 8px;
+   transition: background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+input[type="range"] {
+   accent-color: var(--ink);
+}
+
+/* 6. Cards: the steps of a section, insights and empty states. */
+.tabpanel > .block,
+.tabpanel > .block + .block {
+   border-radius: var(--r-card);
+}
+
+.block {
+   padding: 16px 16px 18px;
+}
+
+.block-title {
+   font-size: 15px;
+   font-weight: 650;
+   letter-spacing: -0.01em;
+}
+
+.insight {
+   border-radius: var(--r-ctl);
+}
+
+/* 7. Over the map: frosted glass for the HUD, place, playback, minimap, notices and menus. */
+.hud,
+.loc-chip,
+.playback,
+.minimap,
+.toast,
+.ctx-menu,
+.far-chip {
+   border-color: var(--glass-line);
+   background: var(--glass);
+   box-shadow: var(--shadow-panel);
+   -webkit-backdrop-filter: blur(16px) saturate(1.4);
+   backdrop-filter: blur(16px) saturate(1.4);
+}
+
+.hud,
+.minimap {
+   border-radius: var(--r-card);
+}
+
+.minimap {
+   overflow: hidden;
+}
+
+.loc-chip,
+.toast,
+.ctx-menu {
+   border-radius: 12px;
+}
+
+.playback {
+   padding: 4px;
+   border-radius: var(--r-card);
+}
+
+.pb-btn,
+.seg-speed button {
+   border-radius: 9px;
+}
+
+.seg-speed {
+   background: transparent;
+}
+
+.ctx-menu {
+   padding: 6px;
+}
+
+.ctx-item {
+   border-radius: 8px;
+}
+
+.toast {
+   animation: toast-in 260ms var(--ease-out) both;
+}
+
+@keyframes toast-in {
+   from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+   }
+}
+
+/* 8. Settings drawer and Help: glass surfaces with a clear heading. */
+.drawer-title {
+   font-size: 16px;
+   font-weight: 650;
+   letter-spacing: -0.01em;
+}
+
+dialog.help {
+   border: 1px solid var(--glass-line);
+   border-radius: 18px;
+   background: var(--glass);
+   box-shadow: var(--shadow-panel);
+   -webkit-backdrop-filter: blur(20px) saturate(1.4);
+   backdrop-filter: blur(20px) saturate(1.4);
+}
+
+dialog.help::backdrop {
+   background: rgb(14 16 20 / 0.35);
+}
+
+/* 9. Phones: the bottom sheet is glass too. */
+@media (max-width: 768px) {
+   .sidebar {
+      border-radius: 18px 18px 0 0;
+      background: var(--glass);
+      box-shadow: 0 -8px 30px -12px rgb(0 0 0 / 0.3);
+      -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      backdrop-filter: blur(18px) saturate(1.4);
+   }
+}
+
 @media (prefers-reduced-motion: reduce) {
    *,
    *::before,
