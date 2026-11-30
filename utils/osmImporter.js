@@ -68,6 +68,9 @@ const OsmImporter = (() => {
    const NOMINATIM = "https://nominatim.openstreetmap.org/search";
    const SEARCH_GAP_MS = 1100;
    const FETCH_TIMEOUT_MS = 60000;
+   const SKELETON_TRY_MS = 12000; // per server, for the optional expressway lookup
+   const LK_BOX = { s: 5.85, w: 79.5, n: 9.9, e: 81.95 }; // Sri Lanka: its expressways are bundled (maps/bundled/expressways-lk.js)
+   let lastGood = null; // the Overpass server that answered last
    const CACHE_PREFIX = "nnac.osm.";
    const CACHE_INDEX = "nnac.osm.index";
    const CACHE_MAX = 6;
@@ -659,18 +662,21 @@ const OsmImporter = (() => {
    }
 
    /** Download an area from the first Overpass endpoint that answers with valid JSON. */
-   async function fetchCompact(place, { signal, onStatus, query } = {}) {
+   /** @param tryMs {number=} time each server gets before the next one is tried */
+   async function fetchCompact(place, { signal, onStatus, query, tryMs = FETCH_TIMEOUT_MS } = {}) {
       const body = `data=${encodeURIComponent(query || buildQuery(place))}`;
       // Opened as a file the page has no origin, and overpass-api.de turns such requests away: try the mirrors first.
+      // The server that answered last goes first, since the public mirrors are often busy.
       const fromFile = typeof location !== "undefined" && location.protocol === "file:";
-      const endpoints = fromFile ? api.OVERPASS_ENDPOINTS.slice(1).concat(api.OVERPASS_ENDPOINTS[0]) : api.OVERPASS_ENDPOINTS;
+      const order = fromFile ? api.OVERPASS_ENDPOINTS.slice(1).concat(api.OVERPASS_ENDPOINTS[0]) : api.OVERPASS_ENDPOINTS;
+      const endpoints = lastGood && order.includes(lastGood) ? [lastGood, ...order.filter((u) => u !== lastGood)] : order;
       for (const url of endpoints) {
          if (signal?.aborted) throw signal.reason;
          onStatus?.(`Contacting ${url.split("/")[2]}…`);
          const ctrl = new AbortController();
          const forward = () => ctrl.abort(signal.reason);
          signal?.addEventListener("abort", forward);
-         const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+         const timer = setTimeout(() => ctrl.abort(), tryMs);
          try {
             const res = await fetch(url, {
                method: "POST",
@@ -683,6 +689,7 @@ const OsmImporter = (() => {
             const json = await res.json();
             if (!Array.isArray(json?.elements) || /error/i.test(json.remark || "")) continue;
             onStatus?.(`Parsing ${json.elements.length.toLocaleString("en-US")} elements…`);
+            lastGood = url;
             return toCompact(json, place);
          } catch (err) {
             if (signal?.aborted) throw err;
@@ -1061,15 +1068,22 @@ const OsmImporter = (() => {
       const key = `skeleton:${t0.ix}:${t0.iy}:${t1.ix}:${t1.iy}`;
       const cached = await pieceGet(key);
       if (cached) return cached;
+      // Sri Lanka's expressways ship with the app (tools/fetchExpressways.js): a trip inside the island
+      // plans its expressway without a request, offline too. Elsewhere, or if the bundle fails, Overpass.
+      const inLk = points.every((p) => +p.lat > LK_BOX.s && +p.lat < LK_BOX.n && +p.lon > LK_BOX.w && +p.lon < LK_BOX.e);
+      if (inLk && typeof location !== "undefined") {
+         const bundle = loadBundle({ id: "expressways-lk", name: "Sri Lanka expressways", bundle: "maps/bundled/expressways-lk.js" }).catch(() => null);
+         const bundled = await Promise.race([bundle, new Promise((r) => setTimeout(() => r(null), 8000))]);
+         if (bundled) return bundled;
+      }
       const box = { s: t0.iy * TILE_DEG, w: t0.ix * TILE_DEG, n: (t1.iy + 1) * TILE_DEG, e: (t1.ix + 1) * TILE_DEG };
       const center = { lat: (box.s + box.n) / 2, lon: (box.w + box.e) / 2 };
       const place = { id: key, name: "Expressways", ...center, radiusM: distanceM(center, { lat: box.n, lon: box.e }) };
       const query = `[out:json][timeout:90];\nway["highway"~"^(${SKELETON_ROADS.join("|")})$"](${box.s},${box.w},${box.n},${box.e});\nout body;\n>;\nout skel qt;`;
       onStatus?.("Looking for expressways on the way…");
-      // Optional: one attempt with a short deadline, so a busy server never holds up the trip.
-      const deadline = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : null; // absent in the headless sandbox
-      const both = deadline && signal && AbortSignal.any ? AbortSignal.any([deadline, signal]) : deadline || signal;
-      const compact = await fetchCompact(place, { signal: both, query });
+      // Optional, so each server gets a short try (about 24 s at worst over the three): a busy mirror
+      // must not cost the trip its expressway when the next server would answer at once.
+      const compact = await fetchCompact(place, { signal, query, tryMs: SKELETON_TRY_MS });
       await piecePut(key, compact);
       return compact;
    }

@@ -404,7 +404,7 @@ class AppEngine {
          this.toast("Saved network doesn't fit this mode — starting fresh", "warn");
       }
       const pre = this.#fit(route || this.#pretrained(this.mode));
-      if (pre && t.loadBrain(pre)) this.toast(`Loaded the pretrained Kadawatha ${route ? "route-following " : ""}champion`, "info");
+      if (pre && t.loadBrain(pre)) this.toast(`Loaded the trained ${route ? "route-following " : ""}driver for Kadawatha`, "info");
    }
 
    /** Layer settings of the current mode's network. */
@@ -495,7 +495,7 @@ class AppEngine {
       this.#newTrainer();
       if (this.trainer.loadBrain(net)) {
          this.#saveBrain(true);
-         this.toast(`Loaded the pretrained Kadawatha ${route ? "route-following " : ""}champion`, "success");
+         this.toast(`Loaded the trained ${route ? "route-following " : ""}driver for Kadawatha`, "success");
       }
       this.emit("state");
    }
@@ -1116,7 +1116,7 @@ class AppEngine {
       });
       if (r.showCrashes && this.task.crashes.length) {
          ctx.fillStyle = theme.crash;
-         const rad = 1.2 * this.world.ppm;
+         const rad = 0.8 * this.world.ppm; // small marks: the crash map sits on the road surface
          ctx.beginPath();
          for (const c of this.task.crashes) {
             if (c.x < view.minX || c.x > view.maxX || c.y < view.minY || c.y > view.maxY) continue;
@@ -1560,6 +1560,9 @@ class AppEngine {
     */
    async #growTo(want, text, way, signal) {
       this.loadingWay = way;
+      // Every square this trip asked for stays until its map is built, even over the road budget:
+      // an expressway detour runs far from the straight legs that loadingWay keeps.
+      this.loadingKeys = new Set(want.map((t) => OsmImporter.tileKey(t, t.level)));
       try {
          const added = await this.#fetchSquares(want, text, signal);
          if (added === null) return null;
@@ -1570,6 +1573,7 @@ class AppEngine {
          return (await this.#commit(mapData)) === null ? null : true;
       } finally {
          this.loadingWay = null;
+         this.loadingKeys = null;
       }
    }
 
@@ -1654,7 +1658,7 @@ class AppEngine {
          count[p.level]++;
          km += p.km;
       }
-      const old = [...this.pieces].filter(([, p]) => !keep.has(cell(p.tile)) && !(p.level === "main" && keepMain.has(cell(p.tile)))).sort((a, b) => a[1].usedAt - b[1].usedAt);
+      const old = [...this.pieces].filter(([key, p]) => !keep.has(cell(p.tile)) && !(p.level === "main" && keepMain.has(cell(p.tile))) && !this.loadingKeys?.has(key)).sort((a, b) => a[1].usedAt - b[1].usedAt);
       for (const [key, p] of old) {
          if (count[p.level] <= MAX_SQUARES[p.level] && km <= ROAD_KM_MAX) continue;
          this.pieces.delete(key);
@@ -1792,8 +1796,7 @@ class AppEngine {
             this.#restartRuns();
             const r = this.getRoute();
             const km = `${fmt(r.totalKm, 1)} km by road${r.totalMinutes !== null ? ` · ${fmtMinutes(r.totalMinutes)}` : ""}${r.legs.length > 1 ? ` · ${r.legs.length} legs` : ""}`;
-            const same = (changed.includes("episode.goalMode") ? ". Every generation now drives this route" : "") +
-               (changed.includes("sensors.guidance") ? `. The cars now sense the route, the turn ahead${changed.includes("sensors.speed") ? " and their speed (navigation and speed inputs)" : " (navigation input)"}` : "");
+            const same = changed.includes("episode.goalMode") || changed.includes("sensors.guidance") ? ". The cars now learn to follow it" : "";
             if (!missed.length) this.toast(`Directions to ${dest}: ${km}${same}`, "success");
             else this.toast(`Couldn't find roads all the way to ${missed.map((i) => way[i].name || (i === way.length - 1 ? "the destination" : `stop ${i}`)).join(", ")}; the route goes to the nearest roads loaded (${km})${same}`, "warn");
             return true;

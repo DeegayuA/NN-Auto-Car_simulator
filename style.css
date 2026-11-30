@@ -938,13 +938,11 @@ select.input {
 }
 
 .stat dt {
-   overflow: hidden;
    color: var(--ink-3);
    font-size: var(--fs-xs);
    font-weight: 500;
    line-height: 16px;
-   text-overflow: ellipsis;
-   white-space: nowrap;
+   text-wrap: balance; /* plain names wrap to a second line rather than being cut off */
 }
 
 .stat dd {
@@ -3176,8 +3174,78 @@ select.input {
    margin-top: var(--s3);
 }
 
-.btn-tour {
-   margin: var(--s4) 0 var(--s2);
+/* Help opens with the tour, the way in for a first visit. */
+.help-tour {
+   display: grid;
+   justify-items: start;
+   gap: var(--s2);
+   margin-bottom: var(--s3);
+   padding: var(--s3);
+   border-radius: var(--r-md);
+   background: var(--well);
+}
+
+.help-tour .hint {
+   margin: 0;
+}
+
+/* Live numbers: plain stats in view, technical ones folded away. */
+.stat-more {
+   margin-top: var(--s3);
+}
+
+.stat-more > summary {
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+   color: var(--ink-3);
+   font-size: var(--fs-sm);
+   list-style: none;
+   cursor: pointer;
+}
+
+.stat-more > summary::-webkit-details-marker {
+   display: none;
+}
+
+.stat-more > summary::before {
+   content: "";
+   width: 6px;
+   height: 6px;
+   border-right: 1.5px solid currentColor;
+   border-bottom: 1.5px solid currentColor;
+   transform: rotate(-45deg);
+   transition: transform 160ms var(--ease-out);
+}
+
+.stat-more[open] > summary::before {
+   transform: rotate(45deg);
+}
+
+.stat-more > summary:hover {
+   color: var(--ink);
+}
+
+.stat-more .stat-grid,
+.stat-more .perf {
+   margin-top: var(--s2);
+}
+
+/* Brain: the step title keeps one line; the network size wraps under it when narrow. */
+#net-arch .field-head {
+   flex-wrap: wrap;
+   row-gap: 2px;
+}
+
+#net-arch .block-title {
+   flex: 1 0 auto;
+   white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+   .attribution {
+      font-size: 10px;
+   }
 }
 
 /* ---------- Guided tour ---------- */
@@ -3343,6 +3411,88 @@ select.input {
    from {
       opacity: 0;
       transform: translateY(6px) scale(0.98);
+   }
+}
+
+/* ---------- Floating sidebar (desktop) ----------
+   The map fills the window; the sidebar, the settings drawer and the rail float
+   over it as frosted glass, 12 px from the edges. Section tabs are a segmented
+   control, each step of a section is its own soft card, and the map's top and
+   bottom bars move clear of the panel. Phones keep the bottom sheet. */
+:root {
+   --float: 12px;
+   --glass: color-mix(in srgb, var(--surface) 84%, transparent);
+   --glass-card: color-mix(in srgb, var(--surface) 70%, transparent);
+   --glass-line: color-mix(in srgb, var(--line) 80%, transparent);
+   --shadow-panel: 0 1px 2px rgb(30 26 20 / 0.06), 0 18px 48px -12px rgb(30 26 20 / 0.3);
+}
+
+[data-theme="dark"] {
+   --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 48px -12px rgb(0 0 0 / 0.75);
+}
+
+@media (min-width: 769px) {
+   .stage {
+      left: 0;
+   }
+
+   .topbar,
+   .bottombar {
+      left: calc(var(--side-w) + 2 * var(--float));
+   }
+
+   .sidebar,
+   .drawer {
+      top: var(--float);
+      bottom: var(--float);
+      left: var(--float);
+      overflow: hidden;
+      border: 1px solid var(--glass-line);
+      border-radius: 16px;
+      background: var(--glass);
+      box-shadow: var(--shadow-panel);
+      -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      backdrop-filter: blur(18px) saturate(1.4);
+   }
+
+   :root[data-sidebar="collapsed"] .drawer {
+      left: calc(var(--rail-w) + 2 * var(--float));
+   }
+
+   :root:not([data-sidebar="collapsed"]) .side-nav {
+      margin: 0 var(--s3) var(--s2);
+      padding: 3px;
+      gap: 2px;
+      border-bottom: 0;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--well) 85%, transparent);
+   }
+
+   :root:not([data-sidebar="collapsed"]) .nav-tab {
+      height: 34px;
+      border-radius: 8px;
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+   }
+
+   :root:not([data-sidebar="collapsed"]) .nav-tab[aria-selected="true"] {
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px -2px rgb(0 0 0 / 0.14);
+   }
+
+   :root:not([data-sidebar="collapsed"]) .nav-tab[aria-selected="true"]::after {
+      display: none;
+   }
+
+   .side-body {
+      padding: 0 var(--s2) var(--s3);
+   }
+
+   .tabpanel > .block,
+   .tabpanel > .block + .block {
+      margin-top: var(--s2);
+      border: 1px solid var(--glass-line);
+      border-radius: 12px;
+      background: var(--glass-card);
    }
 }
 
