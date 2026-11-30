@@ -975,7 +975,7 @@ function buildContent(D) {
     shot(
       "lidar",
       "lidar_closeup.png",
-      `The range sensor of the lead car at a crossroads, captured from the running application. Five beams fan over ${cfg.sensors.spreadDeg}° and reach ${cfg.sensors.rangeM} m; a dot marks where a beam meets a kerb, and the faint continuation is the unused rest of the beam. The beams into the side roads find nothing and read 0. The heads-up display gives the speed against the road's limit, the distance driven, and the road's route number and type.`
+      `The range sensor of the lead car at a crossroads, captured from the running application. Five beams fan over ${cfg.sensors.spreadDeg}° and reach ${cfg.sensors.rangeM} m; a dot marks where a beam meets a kerb, and the faint continuation is the unused rest of the beam. The beams into the side roads find nothing and read 0. The heads-up display gives the speed against the road's limit, the distance driven, the road's route number and type, and how much of the route is done.`
     )
   );
 
@@ -1171,7 +1171,7 @@ function buildContent(D) {
     shot(
       "screenshot",
       "sim_overview.png",
-      "The delivered application during a neuroevolution run on the Kadawatha map, captured unedited. The Drive tab on the left selects who drives and shows the live numbers, insights and learning curve; the canvas shows the lead car with its five beams, the surviving cars of the generation as translucent sprites, and red marks where earlier runs ended in a collision; the heads-up display above it gives the speed against the road's limit, the distance driven, the road's route number and type, and the generation.",
+      "The delivered application during a neuroevolution run on the Kadawatha map, captured unedited. The sidebar floats over the map; its Drive tab takes the run in numbered steps: who drives, the live numbers and the learning curve (insights appear below when the run gives cause for one). The canvas shows the lead car with its five beams, the surviving cars of the generation as translucent sprites, and red marks where earlier runs ended in a collision; the heads-up display above it gives the speed against the road's limit with a bar that rises and falls with it, the distance driven, the road's route number and type, the generation, and how much of the route the car has driven.",
       true
     )
   );

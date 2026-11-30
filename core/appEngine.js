@@ -1277,6 +1277,7 @@ class AppEngine {
          chosen: agent === this.chosen,
          limitKmh: this.cfg.world.speedLimits && seg ? seg.speedLimitKmh ?? null : null,
          bestM: Math.round(this.bestM),
+         routeM: this.task.legs?.length ? this.task.legs.reduce((s, l) => s + (Number.isFinite(l.px) ? l.px : 0), 0) / this.world.ppm : null, // length of the route the car is on
          road: seg ? { kind: roadKind(seg), ref: seg.ref || "", name: seg.name || "", bridge: (seg.osmLevel ?? seg.level ?? 0) > 0, tunnel: (seg.osmLevel ?? seg.level ?? 0) < 0 } : null,
       };
    }
