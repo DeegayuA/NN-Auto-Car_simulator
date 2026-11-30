@@ -1843,6 +1843,7 @@ class ControlPanel {
          ui.brainFile.value = "";
          if (file) this.#run(() => engine.importBrain(file));
       });
+      this.#confirmButton(ui.brainFresh, "Click again to start fresh", () => engine.startFresh());
       this.#confirmButton(ui.brainReset, "Click again to reset to Milestone 1", () => engine.resetBrain());
       ui.netGoDrive.addEventListener("click", () => {
          this.selectSection("drive");
