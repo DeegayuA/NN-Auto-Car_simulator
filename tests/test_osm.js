@@ -380,7 +380,8 @@ module.exports = {
       timedOut = e;
     }
     sim.set("setTimeout", setTimeout);
-    t.assert(hung.join() === OsmImporter.OVERPASS_ENDPOINTS.slice(0, 2).join() && timedOut && Array.isArray(timedOut.ways) && delays[0] === 60000, "a hung mirror times out after 60 s and the next one answers", `${hung.length} tried, delay ${delays[0]}, ${timedOut && timedOut.message}`);
+    // The server that answered last is tried first, so the order depends on the tests before; two different servers, though.
+    t.assert(hung.length === 2 && hung[0] !== hung[1] && hung.every((u) => OsmImporter.OVERPASS_ENDPOINTS.includes(u)) && timedOut && Array.isArray(timedOut.ways) && delays[0] === 60000, "a hung mirror times out after 60 s and the next one answers", `${hung.length} tried, delay ${delays[0]}, ${timedOut && timedOut.message}`);
 
     // --- search ----------------------------------------------------------------
     const urls = [];

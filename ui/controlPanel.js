@@ -16,6 +16,10 @@ class ControlPanel {
    static TAB_OF = { drive: "train", map: "map", brain: "network", compare: "train" }; // activeTab names the engine understands
    static LEARNERS = ["evolution", "imitation", "rl", "hybrid"];
    static RESULT_STATS = ["Best ever", "Mean progress", "Last gen mean", "Best this gen", "Best"]; // what Compare lists, in order of preference
+   /** Plain names for the stats the drivers report. Display only: Compare and the HUD read the originals. */
+   static STAT_LABEL = { Alive: "Still driving", "Best this gen": "Best this generation", "Best ever": "Best so far", "Last gen mean": "Last generation's average", Collisions: "Crashes", "Mean progress": "Average distance", Best: "Best distance", Arrivals: "Arrived", "Last end": "Last run ended" };
+   /** Stats for the curious, folded under More detail. */
+   static STAT_TECH = /^(Mutation σ|Selection|ε \(exploration\)|β \(teacher share\)|TD loss|Replay|Updates|Samples|Val accuracy|Per actuator|Network|Return|Return \(avg 50\))$/;
    static SHEET = ["peek", "half", "full"];
    static CHART_MS = 500;
    static TOAST_MS = 5000;
@@ -197,11 +201,31 @@ class ControlPanel {
       }
    }
 
+   /** A run-action button. "New random population" throws the learning away, so it asks first and looks quieter. */
+   #actionButton(a) {
+      if (a.id === "resetPopulation") {
+         const b = ControlPanel.#el("button", { type: "button", class: "btn btn-danger-quiet" }, ControlPanel.#el("span", { class: "btn-label" }));
+         this.#confirmButton(b, "Click again to start over", () => this.engine.command(a.id));
+         return b;
+      }
+      const b = ControlPanel.#el("button", { type: "button", class: "btn" });
+      b.addEventListener("click", () => this.#run(() => this.engine.command(a.id)));
+      return b;
+   }
+
+   #patchAction(b, a) {
+      const label = b.querySelector(".btn-label");
+      if (!label) ControlPanel.#text(b, a.label);
+      else if (!("armed" in b.dataset)) ControlPanel.#text(label, a.label);
+      b.classList.toggle("btn-primary", !!a.primary);
+      if (b.disabled !== !!a.disabled) b.disabled = !!a.disabled;
+   }
+
    /** Compare: driver chips, the current driver's run buttons, and each driver's latest result this session. */
    #buildCompare() {
       const { ui, engine } = this;
       const modes = typeof MODE_INFO !== "undefined" ? MODE_INFO : [];
-      const groups = [["Learners", ControlPanel.LEARNERS], ["Rule-based and reference", ["fsm", "pid", "autopilot"]]];
+      const groups = ControlPanel.MODE_GROUPS.map((g) => [g.label, g.modes.filter((id) => id !== "manual" && id !== "showcase")]); // the same groups as Drive
       groups.forEach(([label, ids], gi) => {
          const labelId = `cmp-group-${gi}`;
          const chips = ControlPanel.#el("div", { class: "chips", role: "group", "aria-labelledby": labelId });
@@ -225,15 +249,7 @@ class ControlPanel {
       ControlPanel.#text(ui.cmpRunHint, ControlPanel.LEARNERS.includes(snap.mode)
          ? "Learners need time. Speed up to 16× and give it a few generations, until the learning curve levels off."
          : snap.mode === "manual" ? "Drive with the arrow keys or W A S D." : "Rule-based drivers don't learn, so one batch of runs is enough.");
-      this.#sync(ui.cmpActions, snap.actions || [], (a) => a.id, (a) => {
-         const b = ControlPanel.#el("button", { type: "button", class: "btn" });
-         b.addEventListener("click", () => this.#run(() => this.engine.command(a.id)));
-         return b;
-      }, (b, a) => {
-         ControlPanel.#text(b, a.label);
-         b.classList.toggle("btn-primary", !!a.primary);
-         if (b.disabled !== !!a.disabled) b.disabled = !!a.disabled;
-      });
+      this.#sync(ui.cmpActions, snap.actions || [], (a) => a.id, (a) => this.#actionButton(a), (b, a) => this.#patchAction(b, a));
       // Keep the latest result of every driver that has one.
       const stats = snap.stats || [];
       const counts = (s) => s && ControlPanel.#fmtStat(s.value) !== "–" && parseFloat(ControlPanel.#fmtStat(s.value)) !== 0; // a 0 m best is a run that hasn't got going
@@ -423,31 +439,29 @@ class ControlPanel {
       const current = (snap.modes || []).find((m) => m.id === snap.mode);
       ControlPanel.#text(ui.modeDesc, (current && current.description) || "");
 
-      this.#sync(ui.actionRow, snap.actions || [], (a) => a.id, (a) => {
-         const b = ControlPanel.#el("button", { type: "button", class: "btn" });
-         b.addEventListener("click", () => this.#run(() => this.engine.command(a.id)));
-         return b;
-      }, (b, a) => {
-         ControlPanel.#text(b, a.label);
-         b.classList.toggle("btn-primary", !!a.primary);
-         if (b.disabled !== !!a.disabled) b.disabled = !!a.disabled;
-      });
+      this.#sync(ui.actionRow, snap.actions || [], (a) => a.id, (a) => this.#actionButton(a), (b, a) => this.#patchAction(b, a));
 
-      // What the HUD already shows (speed, progress, the headline stat) is left out here.
+      // What the HUD already shows (speed, progress, the headline stat) is left out here; the
+      // technical stats fold under More detail, so the visible ones read in plain words.
       const stats = snap.stats || [];
       const head = snap.lead ? ControlPanel.#headline(stats) : null;
       const rest = snap.lead ? stats.filter((s) => s !== head && !ControlPanel.HUD_STATS.test(s.label)) : stats;
+      const tech = rest.filter((s) => ControlPanel.STAT_TECH.test(s.label));
       ControlPanel.#hide(ui.statsEmpty, stats.length > 0);
-      this.#sync(ui.kpis, rest, (s) => s.label, () => ControlPanel.#el("div", { class: "stat" }, ControlPanel.#el("dt"), ControlPanel.#el("dd")), (node, s) => {
+      ControlPanel.#hide(ui.kpiMore, !stats.length);
+      const statNode = () => ControlPanel.#el("div", { class: "stat" }, ControlPanel.#el("dt"), ControlPanel.#el("dd"));
+      const statPatch = (node, s) => {
          const value = ControlPanel.#fmtStat(s.value);
-         ControlPanel.#text(node.firstElementChild, s.label);
+         ControlPanel.#text(node.firstElementChild, ControlPanel.STAT_LABEL[s.label] || s.label);
          ControlPanel.#text(node.lastElementChild, value);
          ControlPanel.#attr(node, "title", s.hint || (value.length > 14 ? value : null));
-      });
+      };
+      this.#sync(ui.kpis, rest.filter((s) => !tech.includes(s)), (s) => s.label, statNode, statPatch);
+      this.#sync(ui.kpisTech, tech, (s) => s.label, statNode, statPatch);
 
       const perf = snap.perf || {};
       ControlPanel.#text(ui.perf, stats.length
-         ? `${ControlPanel.#fmtStat(perf.fps)} fps, ${ControlPanel.#fmtStat(perf.stepsPerSec)} steps/s, ${ControlPanel.#fmtClock(perf.simTime)} simulated`
+         ? `Simulation: ${ControlPanel.#fmtStat(perf.fps)} frames and ${ControlPanel.#fmtStat(perf.stepsPerSec)} steps a second, ${ControlPanel.#fmtClock(perf.simTime)} simulated`
          : "");
       ControlPanel.#attr(ui.perf, "title", "Frames drawn a second, simulation steps a second, and simulated time");
 

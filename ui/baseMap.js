@@ -34,7 +34,7 @@ class BaseMap {
    };
    static FALLBACK = "hot"; // needs no key and works from file://
    static DARK_ALPHA = 0.15; // light-only tiles over the dark land: faint, so the map keeps the dark theme
-   static LIGHT_ALPHA = 0.6; // softened so raster roads that drift from the loaded OSM roads stay in the background
+   static LIGHT_ALPHA = 0.35; // faint, so raster roads that drift from the loaded OSM roads don't read as a second road
    static TILE_PX = 256; // CSS px a tile is drawn at (±40 % between zoom levels)
    static CACHE = 400; // images kept; the least recently drawn go first
    static MAX_LOADING = 16; // requests in flight

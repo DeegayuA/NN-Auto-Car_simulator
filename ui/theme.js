@@ -41,7 +41,7 @@ const THEMES = {
       border: "rgba(220, 38, 38, 0.55)",
       laneMark: "rgba(255, 255, 255, 0.95)",
       boundary: "rgba(55, 65, 81, 0.45)",
-      crash: "rgba(220, 38, 38, 0.35)",
+      crash: "rgba(220, 38, 38, 0.28)",
       minimapBg: "#f2efe9",
       minimapRoad: "#a8a29e",
       viewport: "#2563eb",
