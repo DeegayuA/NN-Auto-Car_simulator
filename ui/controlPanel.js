@@ -475,7 +475,7 @@ class ControlPanel {
    #updateInsights(list) {
       const { ui } = this;
       const items = Array.isArray(list) ? list.filter((it) => it && it.text) : [];
-      ControlPanel.#hide(ui.insightsEmpty, items.length > 0);
+      ControlPanel.#hide(ui.insights.closest(".block"), !items.length); // the card shows only when there is something to suggest
       const keyOf = (it) => `${it.kind}|${it.action ? `${it.action.key}=${it.action.value}` : ""}|${String(it.text).replace(/[\d.,:%σε=-]+/g, "#")}`;
       this.#sync(ui.insights, items, keyOf, (it) => {
          const [icon, prefix] = ControlPanel.INSIGHT[it.kind] || ControlPanel.INSIGHT.info;
