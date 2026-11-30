@@ -154,6 +154,13 @@ module.exports = {
          // 100 m along the slow road from S, going back to S and the fast road is quicker.
          const p = { x: 100, y: 0 };
          t.assert(fast.distanceAt(p).dist === 1500 && short.distanceAt(p).dist === 900, "distanceAt follows the end the chosen route leaves by", `${fast.distanceAt(p).dist} / ${short.distanceAt(p).dist}`);
+         // The fast road one-way towards S: a fastest route keeps to its direction, the shortest ignores one-way tags (Milestone 1).
+         const backRoads = () => [road(S, G, "residential", 20), ...[[F1, S], [F2, F1], [G, F2]].map(([a, b]) => Object.assign(road(a, b, "trunk", 100), { oneWay: true }))];
+         const back = new NodeGraph([S, G, F1, F2], backRoads());
+         const fastBack = new RouteField(back);
+         fastBack.setGoal(G, { by: "time" });
+         t.assert(via(fastBack) === "0,0 1000,0", "a fastest route does not drive a one-way road against its direction", via(fastBack));
+         t.assert(fastBack.distanceAt({ x: 500, y: -400 }).dist === 1700, "on a one-way road a fastest field counts the way ahead (1700), not back up the road", fastBack.distanceAt({ x: 500, y: -400 }).dist);
 
          // Destination legs: fastest with speed limits unless the shortest is asked for; the explore field always by distance.
          const legs = (worldCfg) => {
@@ -213,21 +220,40 @@ module.exports = {
          const shortest = new sim.DrivingTask(world, cd);
          t.assert(shortest.start === task.start && shortest.fromStart.dist.every((v, i) => Object.is(v, task.fromStart.dist[i])), "…and the same whichever way the legs are routed");
 
-         // Fastest is never slower, shortest never longer.
+         // Fastest is never slower, shortest never longer, over the same roads: fastest legs keep to
+         // one-way roads, so they are compared with a shortest that does too.
+         const cl = JSON.parse(JSON.stringify(cd));
+         cl.world.respectOneWay = true;
+         const legalShortest = new sim.DrivingTask(world, cl);
+         const allowed = new Set(); // "a>b": a car may drive from node a to node b
+         for (const s of world.graph.segments) {
+            allowed.add(`${idx.get(s.p1)}>${idx.get(s.p2)}`);
+            if (!s.oneWay) allowed.add(`${idx.get(s.p2)}>${idx.get(s.p1)}`);
+         }
+         const wrongWayM = (tk) => {
+            const { field } = tk.legs[0];
+            let m = 0;
+            for (let a = field.pointIndex.get(tk.start), b; a !== field.goalIndex && (b = field.prev[a]) >= 0; a = b) {
+               if (!allowed.has(`${a}>${b}`)) m += Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y) / world.ppm;
+            }
+            return m;
+         };
          sim.setSeed(21);
          const rnd = sim.eval("Math.random"), fastest = new sim.DrivingTask(world, cfg);
-         let sound = 0, longer = 0;
+         let sound = 0, longer = 0, wrong = 0;
          for (let k = 0; k < 40; k++) {
             const p = pts[Math.floor(rnd() * pts.length)], q = pts[Math.floor(rnd() * pts.length)];
-            for (const tk of [fastest, shortest]) {
+            for (const tk of [fastest, legalShortest]) {
                tk.setStart(p);
                tk.setGoal(q);
             }
-            const f = fastest.legs[0], s = shortest.legs[0];
+            const f = fastest.legs[0], s = legalShortest.legs[0];
             if (f.seconds <= s.seconds + 1e-9 && s.px <= f.px + 1e-9) sound++;
             if (f.px > s.px + world.ppm) longer++;
+            wrong += wrongWayM(fastest);
          }
          t.assert(sound === 40 && longer > 0, "on 40 random Kadawatha trips the fastest leg is never slower and the shortest never longer", `${sound}/40, ${longer} fastest longer`);
+         t.assert(wrong === 0, "…and no fastest leg drives the wrong way up a one-way road", `${wrong.toFixed(0)} m`);
          // A trip the A1 (trunk) makes faster: west of the junction to the east.
          const on = (tk) => {
             const path = tk.routeAhead(tk.startPose), m = {};
@@ -241,10 +267,15 @@ module.exports = {
             tk.setStart(mapData.project(6.98915, 79.94154));
             tk.setGoal(mapData.project(6.99547, 79.95701));
          }
-         const [f, s] = [fastest, shortest].map((tk) => ({ km: tk.legs[0].px / world.ppm / 1000, min: tk.legs[0].seconds / 60, trunkM: on(tk).trunk || 0 }));
-         t.log(`A1 trip: fastest ${f.km.toFixed(2)} km, ${f.min.toFixed(1)} min (${f.trunkM.toFixed(0)} m on the A1); shortest ${s.km.toFixed(2)} km, ${s.min.toFixed(1)} min (${s.trunkM.toFixed(0)} m on it)`);
-         t.assert(f.trunkM > 1000 && s.trunkM < 100 && f.min < 0.8 * s.min && f.km > s.km, "on Kadawatha the fastest route takes the A1 and saves over 20 % of the time; the shortest keeps to side roads");
+         const [f, s] = [fastest, shortest].map((tk) => ({ km: tk.legs[0].px / world.ppm / 1000, min: tk.legs[0].seconds / 60, trunkM: on(tk).trunk || 0, wrongM: wrongWayM(tk) }));
+         t.log(`A1 trip: fastest ${f.km.toFixed(2)} km, ${f.min.toFixed(1)} min (${f.trunkM.toFixed(0)} m on the A1, ${f.wrongM.toFixed(0)} m the wrong way); shortest ${s.km.toFixed(2)} km, ${s.min.toFixed(1)} min (${s.trunkM.toFixed(0)} m on it)`);
+         t.assert(f.trunkM > 1000 && f.wrongM === 0 && s.trunkM < 100 && f.min < 0.8 * s.min && f.km > s.km, "on Kadawatha the fastest route takes the A1 on its own carriageway and saves over 20 % of the time; the shortest keeps to side roads");
       }
+
+      t.assert(sim.fmtMinutes(0) === "0 min" && sim.fmtMinutes(0.2) === "1 min" && sim.fmtMinutes(75) === "1 h 15 min", "trip times read 0 min for a 0 m leg, at least 1 min otherwise");
+      // The expressway planner reads one-way tags as the imported roads do (an untagged trunk_link is two-way).
+      const ow = (tags, base) => JSON.stringify(sim.OsmImporter.oneWayOf(tags, base));
+      t.assert(ow({ highway: "trunk_link" }, "trunk") === '{"oneWay":false,"reverse":false}' && ow({ highway: "motorway_link" }, "motorway") === '{"oneWay":true,"reverse":false}' && ow({ oneway: "-1" }, "residential") === '{"oneWay":true,"reverse":true}' && ow({ oneway: "no", junction: "roundabout" }, "primary") === '{"oneWay":false,"reverse":false}', "one-way tags: implied on motorways and roundabouts, -1 reversed, no overrides");
 
       // --- expressway detours (planExpressway) -------------------------------------
       // An expressway along 7°N, both carriageways one-way, with interchange A at 79.95°E (on eastbound,

@@ -365,18 +365,20 @@ class DrivingTask {
     * Route the start through `targets` (the stops, then the destination):
     * one leg per target, with the road distances TO it along the fastest (or
     * shortest, #legBy) route. Each target goes to the node nearest it that
-    * the one before can reach (with two-way roads only: that the start can
-    * reach), so every leg has a finite length `px`, driven in `seconds` at the
+    * the one before can reach (on a leg that ignores one-way roads: that the
+    * start can reach), so every leg has a finite length `px`, driven in `seconds` at the
     * speed limits; `before` is the length of the legs before it.
     * @param targets {Array<{x: number, y: number, name?: string}>}
     */
    #placeGoal(targets, by = "distance") {
       const pts = this.world.graph.points;
-      const oneWay = this.fromStart.respectOneWay;
+      // Fastest legs keep to one-way roads even when fromStart ignores them, so they reach from the start on their own field.
+      const legal = by === "time" && !this.fromStart.respectOneWay;
+      const oneWay = this.fromStart.respectOneWay || legal;
       let from = this.start, reach = this.fromStart, before = 0;
       this.legs = targets.map((p, k) => {
-         if (k === 1 && oneWay) reach = this.#field();
-         if (k > 0 && oneWay) reach.setGoal(from, { forward: true });
+         if (oneWay && k === (legal ? 0 : 1)) reach = this.#field();
+         if (oneWay && (k > 0 || legal)) reach.setGoal(from, { forward: true, by });
          const i = reach.nearestNode(p, true);
          const target = i >= 0 ? pts[i] : from;
          const field = this.#field();

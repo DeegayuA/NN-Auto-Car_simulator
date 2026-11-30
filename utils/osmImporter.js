@@ -96,6 +96,13 @@ const OsmImporter = (() => {
       return { base, link };
    }
 
+   /** One-way as the map reads a way's tags, for its base class: {oneWay, reverse} (reverse: drawn against the traffic). */
+   function oneWayOf(t, base) {
+      const reverse = t.oneway === "-1";
+      const oneWay = reverse || ["yes", "1", "true"].includes(t.oneway) || (t.oneway !== "no" && (base === "motorway" || t.junction === "roundabout"));
+      return { oneWay, reverse };
+   }
+
    function areaKind(tags) {
       for (const [kind, rules] of AREA_KINDS) {
          for (const key in rules) if (rules[key].includes(tags[key])) return kind;
@@ -248,9 +255,7 @@ const OsmImporter = (() => {
       let lines = [];
       for (const { way, cls } of roadWays) {
          const t = way.tags;
-         const reverse = t.oneway === "-1";
-         const oneWay = reverse || ["yes", "1", "true"].includes(t.oneway) ||
-            (t.oneway !== "no" && (cls.base === "motorway" || t.junction === "roundabout"));
+         const { oneWay, reverse } = oneWayOf(t, cls.base);
          const ids = way.nodes.filter((id) => pos.has(id));
          if (reverse) ids.reverse();
          const attrs = {
@@ -1084,6 +1089,7 @@ const OsmImporter = (() => {
       fetchSkeleton,
       roadKm,
       distanceM,
+      oneWayOf,
       OVERPASS_ENDPOINTS: [
          "https://overpass-api.de/api/interpreter",
          "https://maps.mail.ru/osm/tools/overpass/api/interpreter", // VK Maps mirror; answers pages opened as a file

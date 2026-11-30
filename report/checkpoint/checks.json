@@ -1,7 +1,7 @@
 {
- "passed": 370,
+ "passed": 375,
  "failed": 0,
- "seconds": 506,
+ "seconds": 428,
  "node": "v24.22.2",
  "command": "node tests/selfcheck.js"
 }

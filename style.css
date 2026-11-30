@@ -3,7 +3,7 @@
    panels stay neutral and selection is shown in ink. Strong colour means data:
    route/lead blue, start green, destination red, status tones.
 
-   Layout: a docked sidebar (Drive · Map · Brain) that collapses to an icon
+   Layout: a docked sidebar (Drive · Map · Brain · Compare) that collapses to an icon
    rail; the map stage fills the rest. Settings slide over the sidebar so the
    map, minimap and attribution stay visible. ≤ 768 px: the sidebar becomes a
    three-state bottom sheet. Elevation: hairlines for structure, one soft
@@ -13,10 +13,10 @@
 
 :root {
    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-   --fs-xs: 11px;
-   --fs-sm: 12px;
-   --fs-md: 13px;
-   --fs-lg: 15px;
+   --fs-xs: 12px;
+   --fs-sm: 13px;
+   --fs-md: 14px;
+   --fs-lg: 16px;
    --fs-xl: 20px;
    --fs-2xl: 26px;
 
@@ -2882,8 +2882,19 @@ select.input {
       border-bottom: 1px solid var(--line);
    }
 
+   /* Four sections and two tools share a phone's width: icon above a short label. */
+   .side-nav {
+      flex: 1;
+      min-width: 0;
+   }
+
    .nav-tab {
-      height: 44px;
+      flex-direction: column;
+      gap: 2px;
+      height: 52px;
+      min-width: 0;
+      padding: 0 2px;
+      font-size: 11px;
    }
 
    .side-tools {
@@ -3066,6 +3077,272 @@ select.input {
    from {
       opacity: 0;
       transform: translateY(24px);
+   }
+}
+
+/* ---------- Guided steps ----------
+   Each section reads as a numbered process: step titles count up, and one plain
+   line under every title says what the block is for. */
+.tabpanel {
+   counter-reset: step;
+}
+
+.block {
+   padding: 14px 18px 18px;
+}
+
+.block.step > .block-title,
+.block-title.step-title {
+   display: flex;
+   align-items: center;
+   gap: var(--s2);
+}
+
+.block.step > .block-title::before,
+.block-title.step-title::before {
+   counter-increment: step;
+   content: counter(step);
+   display: inline-grid;
+   flex: none;
+   place-items: center;
+   width: 20px;
+   height: 20px;
+   border-radius: 50%;
+   background: var(--ink);
+   color: var(--on-ink);
+   font-size: 11px;
+   font-weight: 700;
+   font-variant-numeric: tabular-nums;
+}
+
+.block-lede {
+   max-width: 62ch;
+   margin: calc(-1 * var(--s1)) 0 var(--s3);
+   color: var(--ink-3);
+   font-size: var(--fs-sm);
+   line-height: 1.45;
+   text-wrap: pretty;
+}
+
+.field-head + .block-lede {
+   margin-top: 0;
+}
+
+.stat dd {
+   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Compare ---------- */
+.cmp-table {
+   width: 100%;
+   border-collapse: collapse;
+   font-size: var(--fs-sm);
+   font-variant-numeric: tabular-nums;
+}
+
+.cmp-table th,
+.cmp-table td {
+   padding: 7px 8px;
+   border-bottom: 1px solid var(--line);
+   text-align: left;
+}
+
+.cmp-table thead th {
+   color: var(--ink-3);
+   font-size: var(--fs-xs);
+   font-weight: 600;
+}
+
+.cmp-table tbody th {
+   font-weight: 600;
+}
+
+.cmp-table th:last-child,
+.cmp-table td:last-child {
+   text-align: right;
+}
+
+.cmp-table tr.cmp-now {
+   background: var(--well);
+}
+
+.cmp-table tr.cmp-now th::after {
+   content: " · now";
+   color: var(--ink-3);
+   font-weight: 400;
+}
+
+#cmp-clear {
+   margin-top: var(--s3);
+}
+
+.btn-tour {
+   margin: var(--s4) 0 var(--s2);
+}
+
+/* ---------- Guided tour ---------- */
+.tour {
+   position: fixed;
+   inset: 0;
+   z-index: 60;
+}
+
+.tour-spot {
+   position: fixed;
+   border-radius: var(--r-lg);
+   box-shadow: 0 0 0 9999px rgb(14 16 20 / 0.58), inset 0 0 0 2px rgb(255 255 255 / 0.85);
+   pointer-events: none;
+   transition: left 320ms var(--ease-out), top 320ms var(--ease-out), width 320ms var(--ease-out), height 320ms var(--ease-out);
+}
+
+.tour-spot-none {
+   box-shadow: 0 0 0 9999px rgb(14 16 20 / 0.58);
+}
+
+.tour-card {
+   position: fixed;
+   width: min(340px, calc(100vw - 24px));
+   padding: var(--s4);
+   border-radius: var(--r-lg);
+   background: var(--surface);
+   color: var(--ink);
+   box-shadow: 0 18px 50px rgb(0 0 0 / 0.28);
+   transition: left 320ms var(--ease-out), top 320ms var(--ease-out);
+}
+
+.tour-card.tour-in {
+   animation: tour-in 280ms var(--ease-out) both;
+}
+
+.tour-head,
+.tour-foot {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--s3);
+}
+
+.tour-head {
+   margin-bottom: var(--s2);
+}
+
+.tour-count {
+   color: var(--ink-3);
+   font-size: var(--fs-xs);
+   font-variant-numeric: tabular-nums;
+}
+
+.tour-skip {
+   padding: 4px;
+   border: 0;
+   background: none;
+   color: var(--ink-3);
+   font: inherit;
+   font-size: var(--fs-xs);
+   cursor: pointer;
+}
+
+.tour-skip:hover {
+   color: var(--ink);
+   text-decoration: underline;
+}
+
+.tour-title {
+   margin: 0 0 var(--s1);
+   font-size: var(--fs-lg);
+   font-weight: 650;
+   letter-spacing: -0.01em;
+}
+
+.tour-text {
+   margin: 0 0 var(--s4);
+   color: var(--ink-2);
+   font-size: var(--fs-md);
+   line-height: 1.5;
+}
+
+.tour-dots,
+.tour-buttons {
+   display: flex;
+   gap: 5px;
+}
+
+.tour-buttons {
+   gap: var(--s2);
+}
+
+.tour-dot {
+   width: 6px;
+   height: 6px;
+   border-radius: 50%;
+   background: var(--line-strong);
+   opacity: 0.35;
+   transition: opacity 200ms ease-out, transform 200ms var(--ease-out);
+}
+
+.tour-dot.on {
+   background: var(--ink);
+   opacity: 1;
+   transform: scale(1.3);
+}
+
+/* ---------- Motion ----------
+   Transform and opacity only, so it never costs the simulation a frame. A
+   section fades in as it opens and its blocks rise in one after another;
+   buttons give a small press. */
+.tabpanel:not([hidden]) {
+   animation: panel-in 220ms var(--ease-out) both;
+}
+
+.tabpanel:not([hidden]) > .block {
+   animation: rise-in 320ms var(--ease-out) both;
+}
+
+.tabpanel:not([hidden]) > .block:nth-child(2) {
+   animation-delay: 40ms;
+}
+
+.tabpanel:not([hidden]) > .block:nth-child(3) {
+   animation-delay: 80ms;
+}
+
+.tabpanel:not([hidden]) > .block:nth-child(n + 4) {
+   animation-delay: 120ms;
+}
+
+.btn,
+.chip,
+.pb-btn {
+   transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out, transform 120ms var(--ease-out), box-shadow 140ms ease-out;
+}
+
+.btn:active:not(:disabled),
+.chip:active,
+.pb-btn:active {
+   transform: scale(0.97);
+}
+
+.btn-primary:hover:not(:disabled) {
+   box-shadow: 0 2px 10px rgb(0 0 0 / 0.14);
+}
+
+@keyframes panel-in {
+   from {
+      opacity: 0;
+   }
+}
+
+@keyframes rise-in {
+   from {
+      opacity: 0;
+      transform: translateY(8px);
+   }
+}
+
+@keyframes tour-in {
+   from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
    }
 }
 

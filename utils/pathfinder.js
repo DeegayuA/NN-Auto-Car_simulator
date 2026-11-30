@@ -131,11 +131,13 @@ class RouteField {
          if (u === undefined || v === undefined) return;
          const len = calcDist(seg.p1, seg.p2);
          const time = segSeconds(seg, ppm);
-         this.forwardAdj.get(u).push({ target: v, weight: len, time });
-         this.reverseAdj.get(v).push({ target: u, weight: len, time });
+         this.forwardAdj.get(u).push({ target: v, weight: len, time, against: false });
+         this.reverseAdj.get(v).push({ target: u, weight: len, time, against: false });
          if (!(this.respectOneWay && seg.oneWay)) {
-            this.forwardAdj.get(v).push({ target: u, weight: len, time });
-            this.reverseAdj.get(u).push({ target: v, weight: len, time });
+            // against: the wrong way up a one-way road, which only a fastest route refuses
+            const against = !!seg.oneWay;
+            this.forwardAdj.get(v).push({ target: u, weight: len, time, against });
+            this.reverseAdj.get(u).push({ target: v, weight: len, time, against });
          }
       });
       this.forward = false;
@@ -148,7 +150,9 @@ class RouteField {
     * toward it). forward: true gives distances FROM the point instead (the
     * Milestone 1 progress field measured from the start node).
     * by: 'time' picks the fastest route at the speed limits instead of the
-    * shortest; dist still holds px along it, so progress keeps its metres.
+    * shortest, and like a satnav it keeps to the direction of one-way roads
+    * even when respectOneWay is off; dist still holds px along it, so
+    * progress keeps its metres.
     * time[i] holds the seconds along the chosen route either way (ETAs).
     * @param point {{x, y}}
     * @param opts {{ forward?: boolean, by?: 'distance'|'time' }}
@@ -182,6 +186,7 @@ class RouteField {
          const edges = adj.get(v);
          for (let i = 0; i < edges.length; i++) {
             const edge = edges[i];
+            if (fastest && edge.against) continue;
             const u = edge.target;
             // dist[v] === d on the shortest search, so the Milestone 1 field is unchanged to the bit.
             const newDist = dist[v] + edge.weight, newTime = time[v] + edge.time;
@@ -325,7 +330,10 @@ class RouteField {
          // source we arrive via p1.
          d = this.forward ? du + near.t * L : dv + (1 - near.t) * L;
       } else if (this.by === "time") {
-         // The end the fastest route uses, which need not be the nearer one.
+         // The end the fastest route uses, which need not be the nearer one. Along the route
+         // that is the end ahead, so one-way roads keep their direction without forcing it
+         // here, which would misguide a car that the overlap of a dual carriageway projects
+         // onto the other carriageway (autopilot arrivals through random stops fell from 7/8 to 4/8).
          d = this.viaP2(near, u, v) ? dv + (1 - near.t) * L : du + near.t * L;
       } else {
          d = Math.min(du + near.t * L, dv + (1 - near.t) * L);
@@ -508,8 +516,7 @@ function planExpressway(skeleton, a, b) {
    const adj = new Map(), access = new Set();
    const edge = (u, v, s) => (adj.get(u) || adj.set(u, []).get(u)).push({ v, s });
    for (const { t, ids, link } of ways) {
-      const reverse = t.oneway === "-1";
-      const oneWay = reverse || ["yes", "1", "true"].includes(t.oneway) || (t.oneway !== "no" && (link || t.highway === "motorway" || t.junction === "roundabout"));
+      const { oneWay, reverse } = OsmImporter.oneWayOf(t, t.highway.replace(/_link$/, "")); // as the imported roads read it
       const mps = (parseMaxSpeed(t.maxspeed) || CLASS_KMH[link ? "link" : t.highway]) / 3.6;
       if (reverse) ids.reverse();
       for (let k = 1; k < ids.length; k++) {
