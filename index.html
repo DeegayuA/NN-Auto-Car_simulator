@@ -11,7 +11,7 @@
    <link rel="preconnect" href="https://fonts.googleapis.com">
    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-   <link rel="stylesheet" href="style.css?v=16">
+   <link rel="stylesheet" href="style.css?v=18">
    <script>
       // First paint: saved theme (else the OS preference) and sidebar state, so nothing jumps once the app starts.
       // The key must match Config.STORAGE_KEY in core/config.js.
@@ -335,7 +335,14 @@
                </dl>
             </section>
 
-            <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+            <!-- Top right: the overview map, then notices under it (on phones both keep their own places) -->
+            <div class="top-right">
+               <aside class="minimap" aria-label="Overview map">
+                  <canvas id="minimap-canvas" role="img" aria-label="Overview of the whole area. Click or drag to move the view."></canvas>
+                  <p class="attribution" id="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></p>
+               </aside>
+               <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+            </div>
          </div>
 
          <div class="pick-hint" id="pick-hint" hidden>
@@ -363,11 +370,6 @@
                <button type="button" class="pb-btn pb-zoom" id="pb-zoom-out" aria-label="Zoom out" title="Zoom out"><span data-icon="minus"></span></button>
                <button type="button" class="pb-btn pb-zoom" id="pb-zoom-in" aria-label="Zoom in" title="Zoom in"><span data-icon="plus"></span></button>
             </div>
-
-            <aside class="minimap" aria-label="Overview map">
-               <canvas id="minimap-canvas" role="img" aria-label="Overview of the whole area. Click or drag to move the view."></canvas>
-               <p class="attribution" id="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></p>
-            </aside>
          </div>
 
          <div class="hold-ring" id="hold-ring" aria-hidden="true" hidden>
@@ -484,7 +486,7 @@
    <script src="ui/neuroVisualizer.js?v=5"></script>
    <script src="ui/charts.js?v=6"></script>
    <script src="ui/tour.js?v=1"></script>
-   <script src="ui/controlPanel.js?v=17"></script>
+   <script src="ui/controlPanel.js?v=18"></script>
    <script src="core/appEngine.js?v=14"></script>
    <script src="main.js?v=5"></script>
 </body>

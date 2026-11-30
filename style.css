@@ -3808,6 +3808,43 @@ dialog.help::backdrop {
    background: rgb(14 16 20 / 0.35);
 }
 
+/* The overview map sits top right with notices under it, clear of the bottom-right corner
+   (where a host's badge can appear). On phones the wrapper steps aside and both keep their places. */
+.top-right {
+   display: grid;
+   grid-column: 3;
+   justify-self: end;
+   justify-items: end;
+   gap: var(--s2);
+   pointer-events: none;
+}
+
+@media (min-width: 769px) {
+   .top-right > .minimap,
+   .top-right > .toasts {
+      grid-column: auto;
+   }
+}
+
+.top-right > .minimap {
+   pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+   .top-right {
+      display: contents;
+   }
+}
+
+/* The sidebar hugs its content, up to the window's height; a longer section scrolls inside it.
+   The settings drawer keeps the full height. */
+@media (min-width: 769px) {
+   .sidebar {
+      bottom: auto;
+      max-height: calc(100dvh - 2 * var(--float));
+   }
+}
+
 /* 9. Phones: the bottom sheet is glass too. */
 @media (max-width: 768px) {
    .sidebar {
