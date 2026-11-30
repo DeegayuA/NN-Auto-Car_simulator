@@ -500,6 +500,19 @@ class AppEngine {
       this.emit("state");
    }
 
+   /** Fresh random weights for this mode, keeping the current inputs and layers; the saved brain is forgotten. */
+   startFresh() {
+      if (!this.task || !BRAIN_MODES.includes(this.mode)) {
+         this.toast("This mode has no network", "warn");
+         return;
+      }
+      storageRemove(STORE.brain(this.mode));
+      this.#newTrainer();
+      const net = this.trainer.brain?.();
+      this.toast(net ? `Started fresh: a ${net.sizes.join("-")} network with random weights` : "Started fresh", "info");
+      this.emit("state");
+   }
+
    /** Back to the Milestone 1 design (inputs, layers, activation) with fresh random weights. */
    resetBrain() {
       storageRemove(STORE.brain(this.mode));

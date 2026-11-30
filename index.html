@@ -12,7 +12,7 @@
    <link rel="preconnect" href="https://fonts.googleapis.com">
    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-   <link rel="stylesheet" href="style.css?v=21">
+   <link rel="stylesheet" href="style.css?v=26">
    <script>
       // First paint: saved theme (else the OS preference) and sidebar state, so nothing jumps once the app starts.
       // The key must match Config.STORAGE_KEY in core/config.js.
@@ -248,13 +248,15 @@
 
                <div class="block" id="net-brain">
                   <h2 class="block-title step-title" id="h-brain">Saved brain</h2>
-                  <p class="block-lede">Keep the best network, load one from a file, or go back to the trained champion.</p>
+                  <p class="block-lede">Keep the best network, load one from a file, go back to the trained champion, or start again from scratch.</p>
                   <div class="btn-row btn-row-3">
                      <button type="button" class="btn btn-sm" id="brain-save" title="Keep this brain in this browser"><span data-icon="save"></span>Save</button>
                      <button type="button" class="btn btn-sm" id="brain-export" title="Download the brain as a JSON file"><span data-icon="download"></span>Export</button>
                      <button type="button" class="btn btn-sm" id="brain-import" title="Load a brain JSON file"><span data-icon="upload"></span>Import</button>
                   </div>
                   <button type="button" class="btn btn-sm btn-block btn-gap" id="brain-pretrained" title="Start again from the network trained on Kadawatha that ships with the app"><span data-icon="download"></span>Load the pretrained champion</button>
+                  <button type="button" class="btn btn-sm btn-block btn-gap btn-danger-quiet" id="brain-fresh" aria-describedby="brain-fresh-help"><span data-icon="shuffle"></span><span class="btn-label">Start fresh with random weights</span></button>
+                  <p class="hint" id="brain-fresh-help">Keeps the beams and layers, gives the network new random weights and starts learning again from the first generation. The saved brain is forgotten.</p>
                   <button type="button" class="btn btn-sm btn-block btn-gap btn-danger-quiet" id="brain-reset" aria-describedby="brain-reset-help"><span data-icon="reset"></span><span class="btn-label">Reset to Milestone 1 design</span></button>
                   <p class="hint" id="brain-reset-help">Restores 5 LiDAR beams over 90° reaching 22 m and a 5&#8209;12&#8209;10&#8209;4 network of step units with fresh random weights, and forgets this driver's saved brain. Deep RL gets its own 64,64 ReLU layers.</p>
                   <input type="file" id="brain-file" accept="application/json,.json" hidden>
@@ -456,7 +458,21 @@
             </div>
             <p class="hint" id="shortcuts-help">Turn off if you use speech input or a screen reader's single-key commands.</p>
             <h3 class="help-sub">About</h3>
-            <p class="hint">NN-Auto-Car, IN26-S3-CS5998 Capstone Project, Master of Data Science &amp; Artificial Intelligence, University of Moratuwa. Author: <strong>Adhikari A.M.N.D.S.</strong> (Deeghayu Suwahas Adhikari), 258722D. The neural networks, training algorithms, physics and rendering are written from scratch in plain JavaScript, with no libraries. Map data © OpenStreetMap contributors.</p>
+            <div class="about">
+               <p class="about-lede">Neural networks evolved to drive real Sri Lankan roads, compared with hand-written drivers that use the same sensors. The networks, training algorithms, physics and rendering are written from scratch in plain JavaScript, with no libraries.</p>
+               <dl class="about-meta">
+                  <div><dt>Author</dt><dd><strong>Adhikari A.M.N.D.S.</strong> (Deeghayu Suwahas Adhikari), 258722D</dd></div>
+                  <div><dt>Module</dt><dd>IN26-S3-CS5998 Capstone Project</dd></div>
+                  <div><dt>Programme</dt><dd>Master of Data Science &amp; Artificial Intelligence, University of Moratuwa</dd></div>
+               </dl>
+               <ul class="about-links">
+                  <li><a href="https://github.com/DeegayuA/NN-Auto-Car_simulator" target="_blank" rel="noopener"><span data-icon="route"></span><span>Source code<small>github.com/DeegayuA/NN-Auto-Car_simulator</small></span></a></li>
+                  <li><a href="https://github.com/DeegayuA/NN-Auto-Car_simulator#readme" target="_blank" rel="noopener"><span data-icon="info"></span><span>Documentation<small>How to run it, and how to reproduce every result</small></span></a></li>
+                  <li><a href="https://github.com/DeegayuA/NN-Auto-Car_simulator/blob/main/reports/final-report.pdf" target="_blank" rel="noopener"><span data-icon="download"></span><span>Final report<small>PDF: methods, experiments and results</small></span></a></li>
+                  <li><a href="https://auto-car-demo.netlify.app/" target="_blank" rel="noopener"><span data-icon="car"></span><span>Live app<small>auto-car-demo.netlify.app</small></span></a></li>
+                  <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span data-icon="map"></span><span>Map data<small>© OpenStreetMap contributors, ODbL</small></span></a></li>
+               </ul>
+            </div>
          </div>
       </dialog>
    </div>
@@ -492,8 +508,8 @@
    <script src="ui/neuroVisualizer.js?v=5"></script>
    <script src="ui/charts.js?v=6"></script>
    <script src="ui/tour.js?v=1"></script>
-   <script src="ui/controlPanel.js?v=19"></script>
-   <script src="core/appEngine.js?v=15"></script>
+   <script src="ui/controlPanel.js?v=20"></script>
+   <script src="core/appEngine.js?v=16"></script>
    <script src="main.js?v=5"></script>
 </body>
 </html>

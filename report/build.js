@@ -46,6 +46,28 @@ const DELIVERED = {
 };
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+/** Print a page to PDF with headless Chrome. Each run gets its own throwaway
+ *  profile, because back-to-back runs sharing the default one sometimes exit
+ *  with status 2; a failed run is retried. */
+function chromePdf(url, outPdf, tries = 3) {
+  for (let i = 1; ; i++) {
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), "nnac-pdf-"));
+    try {
+      execFileSync(
+        CHROME,
+        ["--headless", "--disable-gpu", "--no-sandbox", "--no-pdf-header-footer",
+         `--user-data-dir=${profile}`, `--print-to-pdf=${outPdf}`, url],
+        { stdio: "ignore" }
+      );
+      return;
+    } catch (err) {
+      if (i >= tries) throw err;
+    } finally {
+      fs.rmSync(profile, { recursive: true, force: true });
+    }
+  }
+}
 const NO_PDF = process.argv.includes("--no-pdf");
 // --fast: rebuild only the single-column report PDF, skipping the paper
 // layout, the LaTeX source and the per-figure PDF conversions.
@@ -112,18 +134,7 @@ function svgToPdf(file) {
      </style></head><body>${svg}</body></html>`
   );
   const outPdf = path.join(OUT, "figures", file.replace(/\.svg$/, ".pdf"));
-  execFileSync(
-    CHROME,
-    [
-      "--headless",
-      "--disable-gpu",
-      "--no-sandbox",
-      "--no-pdf-header-footer",
-      `--print-to-pdf=${outPdf}`,
-      "file://" + tmpHtml,
-    ],
-    { stdio: "ignore" }
-  );
+  chromePdf("file://" + tmpHtml, outPdf);
   fs.unlinkSync(tmpHtml);
   return true;
 }
@@ -207,18 +218,7 @@ function main() {
   fs.mkdirSync(DELIVER, { recursive: true });
   for (const name of FAST ? ["final_report_2"] : ["final_report", "final_report_2"]) {
     const pdf = path.join(DELIVER, DELIVERED[name]);
-    execFileSync(
-      CHROME,
-      [
-        "--headless",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--no-pdf-header-footer",
-        `--print-to-pdf=${pdf}`,
-        "file://" + path.join(OUT, `${name}.html`),
-      ],
-      { stdio: "ignore" }
-    );
+    chromePdf("file://" + path.join(OUT, `${name}.html`), pdf);
     console.log(
       `wrote reports/${DELIVERED[name]}   ${(fs.statSync(pdf).size / 1024).toFixed(0)} KB`
     );
