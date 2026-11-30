@@ -150,7 +150,7 @@ function pct(x) {
 /** Driving time: "8 min", "1 h 05 min". */
 function fmtMinutes(min) {
    if (!Number.isFinite(min)) return "–";
-   const m = Math.max(1, Math.round(min));
+   const m = min > 0 ? Math.max(1, Math.round(min)) : 0; // a leg of 0 m takes 0 min, a short one at least 1
    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 }
 

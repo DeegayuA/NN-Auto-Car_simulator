@@ -6,13 +6,16 @@
  * most every CHART_MS. Text from OpenStreetMap / Nominatim only ever reaches
  * the DOM through textContent.
  *
- * Shell: a sidebar with three sections (Drive · Map · Brain) that collapses
- * to an icon rail (a bottom sheet on phones), a settings drawer, a shortcut
- * sheet, the lead-car HUD, and a context menu on the map.
+ * Shell: a sidebar with four sections (Drive · Map · Brain · Compare), each a
+ * numbered process, that collapses to an icon rail (a bottom sheet on phones),
+ * a settings drawer, a shortcut sheet with the guided tour (ui/tour.js), the
+ * lead-car HUD, and a context menu on the map.
  */
 class ControlPanel {
-   static SECTIONS = ["drive", "map", "brain"];
-   static TAB_OF = { drive: "train", map: "map", brain: "network" }; // activeTab names the engine understands
+   static SECTIONS = ["drive", "map", "brain", "compare"];
+   static TAB_OF = { drive: "train", map: "map", brain: "network", compare: "train" }; // activeTab names the engine understands
+   static LEARNERS = ["evolution", "imitation", "rl", "hybrid"];
+   static RESULT_STATS = ["Best ever", "Mean progress", "Last gen mean", "Best this gen", "Best"]; // what Compare lists, in order of preference
    static SHEET = ["peek", "half", "full"];
    static CHART_MS = 500;
    static TOAST_MS = 5000;
@@ -82,12 +85,16 @@ class ControlPanel {
       up: '<path d="m18 15-6-6-6 6"/>',
       swap: '<path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/>',
       route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+      compare: '<path d="M5 20V11M12 20V5M19 20v-6"/><path d="M3 20h18"/>',
    };
 
    #lists = new WeakMap(); // container -> Map(key -> element)
    #insightAction = new WeakMap(); // insight <li> -> its latest action
    #fields = new Map(); // config key -> [{f, kind, input, out, error, buttons}]
    #modeChips = new Map(); // mode id -> chip
+   #cmpChips = new Map(); // mode id -> chip in Compare
+   #scores = new Map(); // mode id -> its latest result this session, for Compare
+   #autoTour = false; // start the guided tour once the first run is going
    #fieldSeq = 0;
    #chart = null;
    #chartAt = 0;
@@ -129,10 +136,13 @@ class ControlPanel {
       this.#bindShell();
       this.#bindPlayback();
       this.#buildModes();
+      this.#buildCompare();
       this.#bindMapSection();
       this.#bindBrainSection();
       this.#buildSettings();
       this.#bindHelp();
+      this.tour = typeof GuidedTour !== "undefined" ? new GuidedTour({ onStep: (s) => s.section && this.selectSection(s.section) }) : null;
+      this.#autoTour = !!this.tour && GuidedTour.firstVisit();
       this.#bindMapGestures();
       document.addEventListener("keydown", (e) => this.#onKey(e));
 
@@ -177,9 +187,76 @@ class ControlPanel {
       this.#updatePick(snap.pickMode || null);
       this.#updateHud(snap);
       this.#updateDrive(snap);
+      this.#updateCompare(snap);
       this.#updateMapSection(snap, snap.map || null);
       this.#updateMapStatus(snap);
       this.#updateBrain(snap.brain || null, snap.mode);
+      if (this.#autoTour && snap.state === "running") {
+         this.#autoTour = false;
+         setTimeout(() => this.tour.start(), 800);
+      }
+   }
+
+   /** Compare: driver chips, the current driver's run buttons, and each driver's latest result this session. */
+   #buildCompare() {
+      const { ui, engine } = this;
+      const modes = typeof MODE_INFO !== "undefined" ? MODE_INFO : [];
+      const groups = [["Learners", ControlPanel.LEARNERS], ["Rule-based and reference", ["fsm", "pid", "autopilot"]]];
+      groups.forEach(([label, ids], gi) => {
+         const labelId = `cmp-group-${gi}`;
+         const chips = ControlPanel.#el("div", { class: "chips", role: "group", "aria-labelledby": labelId });
+         for (const m of ids.map((id) => modes.find((x) => x.id === id)).filter(Boolean)) {
+            const chip = ControlPanel.#el("button", { type: "button", class: "chip", "aria-pressed": "false", title: m.description || m.label }, ControlPanel.MODE_SHORT[m.id] || m.label);
+            chip.addEventListener("click", () => this.#run(() => engine.setMode(m.id)));
+            chips.append(chip);
+            this.#cmpChips.set(m.id, chip);
+         }
+         ui.cmpModes.append(ControlPanel.#el("div", { class: "mode-group" }, ControlPanel.#el("p", { class: "mode-group-label", id: labelId, text: label }), chips));
+      });
+      ui.cmpClear.addEventListener("click", () => {
+         this.#scores.clear();
+         if (this.snap) this.#updateCompare(this.snap);
+      });
+   }
+
+   #updateCompare(snap) {
+      const { ui } = this;
+      for (const [id, chip] of this.#cmpChips) ControlPanel.#attr(chip, "aria-pressed", String(id === snap.mode));
+      ControlPanel.#text(ui.cmpRunHint, ControlPanel.LEARNERS.includes(snap.mode)
+         ? "Learners need time. Speed up to 16× and give it a few generations, until the learning curve levels off."
+         : snap.mode === "manual" ? "Drive with the arrow keys or W A S D." : "Rule-based drivers don't learn, so one batch of runs is enough.");
+      this.#sync(ui.cmpActions, snap.actions || [], (a) => a.id, (a) => {
+         const b = ControlPanel.#el("button", { type: "button", class: "btn" });
+         b.addEventListener("click", () => this.#run(() => this.engine.command(a.id)));
+         return b;
+      }, (b, a) => {
+         ControlPanel.#text(b, a.label);
+         b.classList.toggle("btn-primary", !!a.primary);
+         if (b.disabled !== !!a.disabled) b.disabled = !!a.disabled;
+      });
+      // Keep the latest result of every driver that has one.
+      const stats = snap.stats || [];
+      const counts = (s) => s && ControlPanel.#fmtStat(s.value) !== "–" && parseFloat(ControlPanel.#fmtStat(s.value)) !== 0; // a 0 m best is a run that hasn't got going
+      const result = ControlPanel.RESULT_STATS.map((l) => stats.find((s) => s.label === l)).find(counts);
+      if (result) {
+         const crash = stats.find((s) => /^collisions?$/i.test(s.label));
+         const mode = (snap.modes || []).find((m) => m.id === snap.mode);
+         this.#scores.set(snap.mode, {
+            name: ControlPanel.MODE_SHORT[snap.mode] || (mode && mode.label) || snap.mode,
+            result: `${ControlPanel.#fmtStat(result.value)} (${result.label.toLowerCase()})`,
+            crash: crash ? ControlPanel.#fmtStat(crash.value) : "–",
+         });
+      }
+      const rows = [...this.#scores].map(([id, s]) => ({ id, ...s }));
+      ControlPanel.#hide(ui.cmpTable, !rows.length);
+      ControlPanel.#hide(ui.cmpEmpty, rows.length > 0);
+      ControlPanel.#hide(ui.cmpClear, !rows.length);
+      this.#sync(ui.cmpRows, rows, (r) => r.id, () => ControlPanel.#el("tr", {}, ControlPanel.#el("th", { scope: "row" }), ControlPanel.#el("td"), ControlPanel.#el("td")), (tr, r) => {
+         tr.classList.toggle("cmp-now", r.id === snap.mode);
+         ControlPanel.#text(tr.children[0], r.name);
+         ControlPanel.#text(tr.children[1], r.result);
+         ControlPanel.#text(tr.children[2], r.crash);
+      });
    }
 
    /** Over the map: the note while map squares load, and the chip for a view too far away to grow the map into. */
@@ -862,6 +939,7 @@ class ControlPanel {
          case "1":
          case "2":
          case "3":
+         case "4":
             this.selectSection(ControlPanel.SECTIONS[Number(key) - 1]);
             break;
          default:
@@ -881,6 +959,10 @@ class ControlPanel {
       const { ui } = this;
       ui.helpOpen.addEventListener("click", () => ui.helpDialog.showModal());
       ui.helpClose.addEventListener("click", () => ui.helpDialog.close());
+      ui.tourStart.addEventListener("click", () => {
+         ui.helpDialog.close();
+         this.tour?.start();
+      });
       ui.helpDialog.addEventListener("click", (e) => {
          if (e.target === ui.helpDialog) ui.helpDialog.close(); // backdrop
       });

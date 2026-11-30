@@ -53,6 +53,12 @@ const A = {
   pid0: "PID (app defaults)",
   rnd: "Random network",
   ap: "Autopilot (privileged)",
+  // GA-G and its ablation arms (V7), named as in V7's config
+  gag: "GA-G (improved)",
+  dr: "GA DR",
+  drvs: "GA DR+VS",
+  drk3: "GA DR+K3",
+  drvs90: "GA DR+VS 90g",
 };
 /* Report labels. The JSON's "app defaults" arms are the settings derived from
  * v2.1, which were the app's defaults when V1 ran (see the Baselines section). */
@@ -69,6 +75,11 @@ const LABEL = {
   [A.pid0]: "PID, v2.1 settings",
   [A.rnd]: "Random network",
   [A.ap]: "Autopilot (privileged)",
+  [A.gag]: "GA-G (improved)",
+  [A.dr]: "Ablation: DR",
+  [A.drvs]: "Ablation: DR + VS",
+  [A.drk3]: "Ablation: DR + K3",
+  [A.drvs90]: "Ablation: DR + VS, 90 gen.",
 };
 const R6 = {
   ap: "Autopilot (privileged)",
@@ -116,6 +127,10 @@ function buildContent(D) {
   const V4 = D.v3.v4;
   const V5 = D.v3.v5;
   const V6 = D.v3.v6;
+  const V7 = D.v3.v7; // GA-G and its ablation (training, validation selection, leakage audit)
+  const V8 = D.v3.v8; // exploratory analysis of the networks, the poses and the sensor data
+  const V9 = D.v3.v9; // transfer to Colombo Fort
+  const V10 = D.v3.v10; // where the held-out runs crash
   const M3 = D.v3.manifest;
 
   /* ---------------- v2.1 history: derived quantities ---------------- */
@@ -229,6 +244,36 @@ function buildContent(D) {
   const rndTop = rndSeeds.reduce((a, b) => (b.mean > a.mean ? b : a));
   const rndRest = Math.max(...rndSeeds.filter((s) => s !== rndTop).map((s) => s.mean));
   const nPairs4 = V4.comparisons.length;
+
+  /* ---------------- GA-G (V7), exploratory analysis (V8), transfer (V9), failures (V10) ---------------- */
+  /** A comparison of the pre-registered family (GA-G against one arm), as V4 or V9 stored it. */
+  const prim = (v, a, b) => {
+    const r = v.primary.find((x) => x.a === a && x.b === b);
+    if (!r) throw new Error(`content.js: no primary comparison ${a} vs ${b}`);
+    return r;
+  };
+  /** Mean difference with its 95% CI, Holm-adjusted Wilcoxon p and Cliff's delta. */
+  const pstat = (r) =>
+    `${sg(r.meanDiff.mean, 0)} m, 95% CI ${sg(r.meanDiff.lo, 0)} to ${sg(r.meanDiff.hi, 0)} m; ` +
+    `Wilcoxon p = ${fp(r.wilcoxon.pHolm)} after Holm; Cliff's delta ${sg(r.cliffsDelta.delta)}`;
+  const ABL = [A.dr, A.drvs, A.drk3, A.gag, A.drvs90]; // in V7's order
+  const arm7 = (arm) => {
+    const a = V7.config.arms.find((x) => x.name === arm);
+    if (!a) throw new Error(`content.js: no V7 arm ${arm}`);
+    return { ...a, ...need(V7.summary, a.id, `V7 summary ${a.id}`) };
+  };
+  const a90 = arm7(A.drvs90);
+  const [, vsEvery, vsTop] = V7.config.validationSelection.match(/every (\d+) generations.*?the (\d+) genomes/) || [];
+  if (!vsEvery) throw new Error("content.js: V7 validation-selection rule not recognised");
+  const gGa = prim(V4, A.gag, A.rou), gFsm = prim(V4, A.gag, A.fsm);
+  const tGa = prim(V9, A.gag, A.rou), tFsm = prim(V9, A.gag, A.fsm);
+  const s9 = (arm) => need(V9.summary, arm, `V9 arm ${arm}`);
+  const R10 = V10.radiiM[0];
+  const jr = (arm) => need(need(V10.arms, arm, `V10 arm ${arm}`).junction.within, R10, `V10 radius ${R10}`);
+  const K8 = V8.network.kadawatha, C8 = V8.network.colombo, cor8 = V8.poses.correlations;
+  const fsm8 = need(V8.sensors.arms, A.fsm, "V8 sensors of the tuned FSM");
+  const steer8 = fsm8.actionShare.left + fsm8.actionShare.right;
+  const rho8 = (c) => sg(c.rho, 2);
 
   /* ---------------- v3: V5 ablations ---------------- */
   const row5 = (id) => {
@@ -373,6 +418,14 @@ function buildContent(D) {
       `produced ${e1row(0).distinctFitnessValues} distinct fitness value across a population of ` +
       `${e1row(0).populationSize}, against ${e1row(2).distinctFitnessValues} for the repaired one.`,
     "**An ablation study** over network depth and width, activation, mutation strength and beam count.",
+    "**A genetic algorithm trained for generalisation (GA-G)**, built after the technical checkpoint " +
+      "showed that the evolved champions had learned their training road rather than how to drive. It " +
+      `trains from random starts kept ${V7.pool.excludeM} m from every held-out pose, scores each ` +
+      "genome on three starts and chooses its champion on the validation poses. It doubles the " +
+      `held-out progress of the Milestone 1 operator (${m0(mu4(A.rou))} to ${m0(mu4(A.gag))}) and ` +
+      "carries over to a second city it never saw.",
+    "**An exploratory analysis and a failure analysis**: what the road network and the sensor data " +
+      "look like, and where on the network the learned controllers crash.",
   ]);
 
   h2("From v2.1 to v3", "v3changes");
@@ -571,6 +624,9 @@ function buildContent(D) {
       "actually matter?",
     "**RQ6.** Can an evolved network given route and speed inputs follow a route to a destination, " +
       "and how far is it from the privileged autopilot?",
+    "**RQ7.** Does training for generalisation (random starts away from the held-out poses, several " +
+      "starts per genome and a champion chosen on validation poses) close the gap between the evolved " +
+      "controller and the tuned heuristic, on held-out poses and in a second city?",
   ]);
 
   h2("Success criteria");
@@ -712,6 +768,40 @@ function buildContent(D) {
       "fig_v3_degree.svg",
       "Node degree distribution of the road graph. Degree-2 nodes are ordinary road curvature; degree-1 nodes are dead ends; degree 3 and above are junctions, where a car that sees only five range beams has to pick a branch."
     )
+  );
+
+  h2("Exploratory analysis (V8)", "eda");
+  const jj8 = K8.junctionToJunctionM;
+  p(
+    `Junctions dominate the task. The median link between two junctions is ${m0(jj8.median)} ` +
+      `(interquartile range ${n0(jj8.q1)}–${n0(jj8.q3)} m), so a car at 40 km/h meets a junction about ` +
+      `every ${n0(jj8.median / (40 / 3.6))} s, and ${pct(K8.deadEndShare.ofNodes)} of the nodes are dead ` +
+      "ends. This is why fitness counts progress along the network rather than distance driven: a wrong " +
+      "turn into a dead end ends the run. [[fig:eda]] sets the training network beside Colombo Fort, the " +
+      `transfer network of [[sec:transfer]]. In Colombo, ${pct(C8.oneWay.shareOfKm)} of the road length is ` +
+      `one-way, against ${pct(K8.oneWay.shareOfKm)} in Kadawatha; ${pct(C8.deadEndShare.ofNodes)} of the ` +
+      `nodes are dead ends, against ${pct(K8.deadEndShare.ofNodes)}; and the roads bend less.`
+  );
+  B.push(
+    fig(
+      "eda",
+      "fig_v3_eda_network.svg",
+      "The training network (Kadawatha) and the transfer network (Colombo Fort): road length by class, distance between junctions, and the bend at nodes between junctions.",
+      true
+    )
+  );
+  p(
+    "How hard a start is depends on the controller. Over the test poses, the tuned heuristic's progress " +
+      "falls with the number of junctions within 500 m of the start (Spearman [[ref:spearman]] " +
+      `ρ = ${rho8(cor8[A.fsm].junctionsWithin500m)}, Holm-adjusted p = ${fp(cor8[A.fsm].junctionsWithin500m.pHolm)}), ` +
+      "while the Milestone 1 GA's falls with how much the road bends in its first 300 m " +
+      `(ρ = ${rho8(cor8[A.rou].turningWithin300mDeg)}, p = ${fp(cor8[A.rou].turningWithin300mDeg.pHolm)}). ` +
+      "The sensor and action data recorded on the validation poses are redundant and imbalanced. " +
+      `Neighbouring side beams are correlated (about ${n1(fsm8.beamCorrelation[0][1])}), the centre beam ` +
+      `sees nothing within ${cfg.sensors.rangeM} m in ${pct(fsm8.beams[2].zeroShare)} of the frames, and ` +
+      `the tuned heuristic steers in only ${pct(steer8, 1)} of them. A learner that never steered would ` +
+      `agree with it ${pct(1 - steer8)} of the time, which is the figure the imitation accuracy in ` +
+      "[[sec:extensions]] has to be read against."
   );
 
   h2("Data quality problems and how they were handled");
@@ -1317,6 +1407,38 @@ function buildContent(D) {
       "policy that already drives, instead of from random weights."
   );
 
+  h2("GA-G: evolving for generalisation", "gagmethod");
+  p(
+    "The technical checkpoint found the evolved champions overfitting their single training start: " +
+      `the Milestone 1 operator's champions reach ${m0(s2("roulette").bestEver.mean)} from that start ` +
+      `but average ${m0(s2("roulette").valMean.mean)} on the validation poses. GA-G is the Milestone 1 ` +
+      "algorithm with three changes aimed at that gap, each of which the ablation switches off in turn. " +
+      "The first is a form of domain randomisation [[ref:tobin]], with the start pose as the varied domain."
+  );
+  li([
+    "**Random starts (DR).** Every generation starts from a new pose drawn from a training pool that " +
+      `keeps only the nodes more than ${V7.pool.excludeM} m from every validation and test pose ` +
+      `(${n0(V7.pool.after)} of ${n0(V7.pool.before)} nodes). The application's own pool of random starts ` +
+      "contains most of the held-out poses, so using it unchanged would have leaked them into training. " +
+      `Of the ${n0(V7.audit.startsUsed)} starts actually used, the closest lay ${n0(V7.audit.nearestTestM)} m ` +
+      "from a test pose.",
+    "**Three starts per genome (K3).** A genome's fitness is its mean progress over three starts of the " +
+      "generation, which takes some of the luck of an easy or a hard start out of selection.",
+    `**Validation selection (VS).** Every ${vsEvery} generations, and at the last, the ${vsTop} genomes ` +
+      "with the highest training fitness drive the validation poses, and the best of them becomes the " +
+      "champion. The Milestone 1 rule, the best fitness so far, would compare scores earned from " +
+      "different starts; for the same reason the mutation step is kept fixed instead of adapting.",
+  ]);
+  p(
+    `Everything else is the Milestone 1 configuration: ${n0(V2.config.population)} cars, ` +
+      `${V2.config.generations} generations, roulette selection, uniform crossover, Gaussian mutation and ` +
+      `${V2.config.evo.eliteCount} elites, the ${trainCap} s training cap and the same ${V7.config.seeds.length} seeds. Three ` +
+      "starts per genome triple the driving in each generation, so the ablation includes an arm that " +
+      `spends the same compute on ${a90.generations} generations with one start each. GA-G was designed on ` +
+      "training and validation evidence only, and its two comparisons on the test poses were fixed " +
+      "before it first drove them ([[sec:protocol]])."
+  );
+
   h2("Route following", "routemethod");
   p(
     "The route-following champion is evolved on the destination task with a new start and " +
@@ -1634,6 +1756,10 @@ return champion`,
     `p-values are Holm-adjusted over every pair of arms: all ${nPairs4} pairs of the held-out ` +
       `comparison and all ${V6.comparisons.length} pairs of the route comparison. The operator ` +
       "comparison in V2 is made over the seeds of each arm and is reported unadjusted.",
+    "The improved method has its own family of two comparisons, fixed before GA-G drove the test " +
+      "poses: GA-G against the Milestone 1 GA and against the tuned heuristic. Both are paired, so they " +
+      "use the two-sided Wilcoxon signed-rank test [[ref:wilcoxon]] on the per-pose differences, with " +
+      "Holm's correction [[ref:holm]] within the family. The same family is tested again on Colombo.",
   ]);
 
   h2("Compute budget and determinism");
@@ -1659,8 +1785,8 @@ return champion`,
       `(${V3.config.hybrid.seeds.length} seeds, ${V3.config.hybrid.generations} generations of ` +
       `evolution after imitation) and Double DQN (${V3.config.dqn.seeds.length} seeds, ` +
       `${n0(V3.config.dqn.frames)} frames each), scored on the validation poses.`,
-    `**V4 — Held-out comparison.** Every champion of V2 and V3 and every V1 baseline on the ${nTest} ` +
-      `test poses, ${evalCap} s cap, used exactly once.`,
+    `**V4 — Held-out comparison.** Every champion of V2, V3 and V7 and every V1 baseline on the ` +
+      `${nTest} test poses, ${evalCap} s cap; each controller drives them exactly once.`,
     `**V5 — Ablations.** ${V5.rows.length} variants over hidden layers, activation, mutation σ and ` +
       `beam count, roulette operator, ${V5.config.generations} generations, ` +
       `${V5.config.seeds.length} seeds each, scored on the validation poses only.`,
@@ -1668,6 +1794,15 @@ return champion`,
       `seeds, ${V6.config.training.generations} generations), its snapshot after ` +
       `${V6.config.training.snapshotGeneration} generations, the shipped route champion and the ` +
       `autopilot on ${nRoutes} held-out routes, ${routeCap} s cap.`,
+    `**V7 — Training for generalisation.** GA-G and four ablation arms, ${V7.config.seeds.length} seeds ` +
+      "each, trained from random starts and scored on the validation poses; plus a determinism check " +
+      "and an audit of how close the training starts came to the held-out poses.",
+    "**V8 — Exploratory analysis.** The preprocessing funnel with its counters, the shape of the two " +
+      "networks, start difficulty against held-out progress, and the beam and action data.",
+    `**V9 — Transfer.** The Kadawatha champions and baselines, untouched, on ${V9.config.testPoses.length} ` +
+      `poses in Colombo Fort, ${V9.config.maxSeconds} s cap.`,
+    `**V10 — Failure analysis.** Where the held-out crashes of V4 lie: their distance to the nearest ` +
+      `junction against the share of the road within ${V10.radiiM.join(" and ")} m of one, and the road class.`,
   ]);
   p(
     "Two budgets were trimmed to fit the available compute, and both are recorded in the run " +
@@ -1687,10 +1822,14 @@ return champion`,
   p("The main findings, each developed below, are these.");
   li(
     [
-      `**The tuned heuristic beats every learned controller on held-out poses**: ${m0(mu4(A.fsm))} ` +
-        `against at most ${m0(mu4(bestLearned))}. For the Milestone 1 genetic algorithm against the ` +
-        `heuristic, p = ${fp(rouFsm.p)} unadjusted and ${fp(rouFsm.pHolm)} after Holm adjustment, ` +
-        `Cliff's delta ${sg(rouFsm.d)} (${rouFsm.mag}).`,
+      `**The tuned heuristic beats every learned controller of the original protocol on held-out ` +
+        `poses**: ${m0(mu4(A.fsm))} against at most ${m0(mu4(bestLearned))}. For the Milestone 1 genetic ` +
+        `algorithm against the heuristic, p = ${fp(rouFsm.p)} unadjusted and ${fp(rouFsm.pHolm)} after ` +
+        `Holm adjustment, Cliff's delta ${sg(rouFsm.d)} (${rouFsm.mag}).`,
+      `**Training for generalisation closes the gap.** GA-G reaches ${m0(mu4(A.gag))} on the test ` +
+        `poses, ${sg(gGa.meanDiff.mean, 0)} m on the Milestone 1 GA (Holm-adjusted Wilcoxon ` +
+        `p = ${fp(gGa.wilcoxon.pHolm)}) and level with the heuristic (p = ${fp(gFsm.wilcoxon.pHolm)}); ` +
+        `in Colombo, which no controller saw before, it drives ${m0(s9(A.gag).progress.mean)}.`,
       `**The three GA operators, DAgger and the hybrid are statistically tied**, between ` +
         `${m0(tiedLo)} and ${m0(tiedHi)}; no pair among them differs (smallest unadjusted ` +
         `p = ${fp(tiedMinP)}, every Holm-adjusted p = ${fp(tiedMaxHolmMin)}).`,
@@ -1701,6 +1840,9 @@ return champion`,
         `evolution stopped after ${V6.config.training.snapshotGeneration} generations in ${gaArr6}.`,
       "**In the ablations, more beams and a smaller mutation step help**, while the differences " +
         "between network architectures stay within the seed-to-seed noise.",
+      `**Crashes concentrate at junctions.** ${pct(jr(A.rou).share)} of the Milestone 1 GA's held-out ` +
+        `crashes lie within ${R10} m of a junction, where ${pct(V10.baseRate.withinM[R10])} of the road is ` +
+        `(relative risk ${n1(jr(A.rou).relativeRisk)}); for GA-G the risk falls to ${n1(jr(A.gag).relativeRisk)}.`,
     ],
     true
   );
@@ -1715,7 +1857,8 @@ return champion`,
       `DQN reaches ${m0(mu4(A.dqn))}, and the random network ${m0(mu4(A.rnd))}. The autopilot drives ` +
       `${m0(mu4(A.ap))} and never collides; every one of its runs is still going when the ${evalCap} s ` +
       "cap ends it, so its figure measures how far it can drive in three minutes, not how far it " +
-      "could go."
+      `could go. GA-G and its four ablation arms also appear in the figure and the table; they are the ` +
+      "subject of [[sec:gag]], and the paragraphs below are about the controllers of the original protocol."
   );
 
   B.push(
@@ -1794,8 +1937,8 @@ return champion`,
       `The clone-and-mutate operator is the exception among the learned ones, with ` +
       `${pct(share4(A.clo, "stall"))} of its runs ending in a stall. Double DQN and the random network ` +
       `mostly do not move: ${pct(dqnStall4)} and ${pct(share4(A.rnd, "stall", "reverse", "oscillation"))} ` +
-      "of their runs end in a stall, reversal or oscillation. The tuned heuristic also has the longest " +
-      `distance between failures, ${m0(mdbf(A.fsm))}, against ${m0(Math.min(...TIED.map(mdbf)))}–` +
+      "of their runs end in a stall, reversal or oscillation. Among the controllers of the original " +
+      `protocol the tuned heuristic also has the longest distance between failures, ${m0(mdbf(A.fsm))}, against ${m0(Math.min(...TIED.map(mdbf)))}–` +
       `${m0(Math.max(...TIED.map(mdbf)))} for the tied learned controllers.`
   );
   B.push(
@@ -2087,6 +2230,109 @@ return champion`,
       "sees in the application is the one measured here."
   );
 
+  h2("V7: training for generalisation (GA-G)", "gag");
+  const yn = (b) => (b ? "yes" : "no");
+  p(
+    `[[tab:gag]] follows GA-G and its ablation from the validation poses to the test poses, and ` +
+      `[[fig:generalisation]] shows the same comparison for every controller. On the test poses GA-G ` +
+      `drives ${m0(mu4(A.gag))} (95% CI ${n0(s4(A.gag).progressCI.lo)}–${n0(s4(A.gag).progressCI.hi)} m). ` +
+      `Against the Milestone 1 GA the difference is ${pstat(gGa)}, a ${gGa.cliffsDelta.magnitude} effect. ` +
+      `Against the tuned heuristic it is ${pstat(gFsm)}: the two cannot be told apart. GA-G also goes ` +
+      `${m0(mdbf(A.gag))} between collisions, against ${m0(mdbf(A.rou))} for the Milestone 1 GA and ` +
+      `${m0(mdbf(A.fsm))} for the heuristic.`
+  );
+  B.push({
+    t: "table",
+    id: "gag",
+    caption: "GA-G and its ablation (V7), with the Milestone 1 GA for reference",
+    head: ["Controller", "Random starts", "Starts per genome", "Validation selection", "Generations", "Validation (m)", "Test (m)", "Test 95% CI"],
+    rows: [
+      [LABEL[A.rou], "no", "1", "no", n0(V2.config.generations), n0(s2("roulette").valMean.mean), n0(mu4(A.rou)), `${n0(s4(A.rou).progressCI.lo)}–${n0(s4(A.rou).progressCI.hi)}`],
+      ...ABL.map((arm) => {
+        const a = arm7(arm);
+        return [LABEL[arm], "yes", n0(a.k), yn(a.vs), n0(a.generations), n0(a.valMean.mean), n0(mu4(arm)), `${n0(s4(arm).progressCI.lo)}–${n0(s4(arm).progressCI.hi)}`];
+      }),
+    ],
+    note: `Validation: the champions' mean progress on the ${nVal} validation poses, averaged over ${V7.config.seeds.length} seeds. With validation selection this is the score the champion was chosen on, so it flatters those arms; the test poses compare all of them without that bias. Test: mean over the ${nTest} test poses of the per-pose means over seeds, as in [[tab:final]].`,
+    wide: true,
+  });
+  const drUp = mu4(A.dr) > 1.1 * mu4(A.rou);
+  const c90 = c4(A.drvs90, A.gag);
+  p(
+    `The ablation shows where the gain comes from. Random starts alone ${drUp ? "help" : "do not help"}: ` +
+      `${m0(mu4(A.dr))} against ${m0(mu4(A.rou))}. Without validation selection the champion is still ` +
+      "the genome with the best fitness so far, and once every generation starts somewhere else that is " +
+      "the genome that was handed the easiest start. Choosing the champion on the validation poses " +
+      `instead lifts the same runs to ${m0(mu4(A.drvs))}; V7 checks that an arm with validation ` +
+      "selection trains exactly as its twin without it, so this difference is due to the choice of " +
+      `champion alone. Scoring each genome on three starts gets most of the way on its own ` +
+      `(${m0(mu4(A.drk3))}), because averaging over starts makes the fitness, and with it the best ` +
+      `fitness so far, less of a lottery. Together they give GA-G's ${m0(mu4(A.gag))}. Spending the ` +
+      `compute of the three starts on ${a90.generations} generations with validation selection gives ` +
+      `${m0(mu4(A.drvs90))}, the highest mean of any learned controller, but with ` +
+      `${V7.config.seeds.length} seeds it is not distinguishable from GA-G (Mann–Whitney ` +
+      `p = ${fp(c90.p)} before adjustment).`
+  );
+  B.push(
+    fig(
+      "generalisation",
+      "fig_v3_generalisation.svg",
+      "Validation and test progress per controller, with 95% bootstrap intervals on the test poses. The dashed line is how far the Milestone 1 GA's champions drive from their own training start; GA-G and the ablation arms close most of the gap between that line and the held-out results.",
+      true
+    )
+  );
+
+  h2("V9: transfer to a second city", "transfer");
+  const ap9 = s9(A.ap).progress.mean;
+  p(
+    `V9 takes the Kadawatha controllers to Colombo Fort without retraining or retuning anything, and ` +
+      `drives them from ${V9.config.testPoses.length} seeded poses with the same ${V9.config.maxSeconds} s ` +
+      `cap. Colombo has more junctions per kilometre of road than Kadawatha (${n1(C8.junctions / C8.roadKm)} ` +
+      `against ${n1(K8.junctions / K8.roadKm)}), about half the share of dead ends, and ` +
+      `${pct(C8.oneWay.shareOfKm)} of its road length is one-way ([[sec:eda]]). ` +
+      "The pattern of the Kadawatha results survives the move: GA-G and the heuristic stay level, well " +
+      `ahead of the Milestone 1 GA. The tuned heuristic drives ${m0(s9(A.fsm).progress.mean)}, ` +
+      `GA-G ${m0(s9(A.gag).progress.mean)} and the Milestone 1 GA ${m0(s9(A.rou).progress.mean)}; the ` +
+      `autopilot reaches ${m0(ap9)}. GA-G against the Milestone 1 GA gives ${pstat(tGa)}, and against the ` +
+      `heuristic ${pstat(tFsm)}. What GA-G learned is therefore not a property of the Kadawatha roads, ` +
+      "although a second Sri Lankan town is a modest test of transfer: the road classes, the mapping " +
+      "conventions and the driving side are the same."
+  );
+
+  h2("V10: where the controllers fail", "failures");
+  const byClass10 = need(V10.arms[A.rou], "byClass", "V10 road classes");
+  const overClass = Object.entries(byClass10).filter(([, c]) => c.collisions >= 10 && c.ratio > 1.3).map(([k]) => k);
+  p(
+    "Collisions end most held-out runs of every learned controller ([[fig:termination]]). V10 asks " +
+      `where. It samples the network every 5 m and finds that ${pct(V10.baseRate.withinM[R10])} of the road ` +
+      `lies within ${R10} m of a junction. Of the Milestone 1 GA's crashes, ${pct(jr(A.rou).share)} lie that ` +
+      `close to one, a relative risk of ${n1(jr(A.rou).relativeRisk)} (95% CI ${n1(jr(A.rou).rrLo)}–` +
+      `${n1(jr(A.rou).rrHi)}). GA-G's crashes are spread more like the heuristic's: ${pct(jr(A.gag).share)} ` +
+      `lie within ${R10} m of a junction (relative risk ${n1(jr(A.gag).relativeRisk)}), against ` +
+      `${pct(jr(A.fsm).share)} for the heuristic (${n1(jr(A.fsm).relativeRisk)}), which fits a controller ` +
+      "that met many junctions in training rather than the few on one road. By road class, the Milestone 1 " +
+      "GA crashes more often than the road length would suggest on " +
+      `${overClass.length ? overClass.join(", ").replace(/, ([^,]*)$/, " and $1") : "no class in particular"} ` +
+      "roads. These have the higher speed limits, so a car on them has less time between seeing a " +
+      "junction and reaching it; that is a plausible reason, not one this analysis tests."
+  );
+  B.push(
+    fig(
+      "junctionrisk",
+      "fig_v3_junction_risk.svg",
+      `Where the held-out crashes lie: the share within ${R10} m of a junction per controller, against the share of the road that close to one (dashed), with 95% bootstrap intervals over the poses.`
+    )
+  );
+  const rev4 = (arm) => s4(arm).steerReversalsPer1000.mean;
+  p(
+    "Smoothness separates the controllers differently from progress. Per 1,000 frames the tuned " +
+      `heuristic switches between left and right ${n0(rev4(A.fsm))} times, the tuned proportional ` +
+      `controller ${n0(rev4(A.pid))}, the Milestone 1 GA ${n0(rev4(A.rou))} and GA-G ${n0(rev4(A.gag))}. ` +
+      "With on/off steering a correction is always a full turn, so frequent switching is cheap for the " +
+      "car but uncomfortable for a passenger. It costs comfort rather than progress here: GA-G matches " +
+      `the heuristic's progress while switching about ${n0(rev4(A.gag) / rev4(A.fsm))} times as often.`
+  );
+
   h2("v2.1 history: the committed objective carried no selection signal", "v21");
   p(
     "This subsection is kept from the August 2026 edition of the report and describes " +
@@ -2185,10 +2431,10 @@ return champion`,
   const fitSd21 = (arm) => sd(e3.runs.filter((r) => r.arm === arm).map((r) => r.bestFitness));
   const varianceRatio21 = fitSd21(ARM.C) / Math.max(1e-9, fitSd21(ARM.D));
 
-  h2("The hand-written heuristic wins, and that is the finding");
+  h2("The heuristic wins the original comparison, and generalisation was the gap");
   p(
     `On held-out poses the tuned three-parameter heuristic reaches ${m0(mu4(A.fsm))}, against ` +
-      `${m0(mu4(bestLearned))} for the best learned controller — a factor of ${n1(fsmFactor)}. ` +
+      `${m0(mu4(bestLearned))} for the best learned controller of the original protocol — a factor of ${n1(fsmFactor)}. ` +
       "Reporting that plainly is more useful than burying it. It is not an embarrassment; it is " +
       "information about the task. The observation is five numbers, the action is four bits, and the " +
       "correct reactive behaviour on a road corridor — go forward, turn away from the near side — is " +
@@ -2208,18 +2454,32 @@ return champion`,
       `inherited from v2.1, never tuned on this map, it still drives ${m0(mu4(A.fsm0))} on the test poses.`
   );
   p(
-    "The honest conclusion is that learning is not the right tool for *this* problem as posed in the " +
-      "Milestone 1 design. It becomes the right tool when the observation is richer than a hand-written " +
-      "rule can exploit, when the correct behaviour depends on history rather than the current frame, " +
-      "or when the objective is genuinely non-decomposable. The route-following result is the first " +
-      "sign of that in this project: given route guidance, a network learns something three " +
-      "thresholds on the beams cannot express."
+    "GA-G tested the first of these factors directly, and it was the decisive one. With the same " +
+      "network and the same operators, training from many starts and choosing the champion on " +
+      `validation poses lifts held-out progress from ${m0(mu4(A.rou))} to ${m0(mu4(A.gag))}, level with ` +
+      "the heuristic, and the gain survives the move to Colombo. The ablation arm without three starts " +
+      `per genome, which drives no more training runs than the Milestone 1 GA, already reaches ` +
+      `${m0(mu4(A.drvs))}. The original learners were ` +
+      "not short of capacity; they were trained to drive one road. The ablation adds a less obvious " +
+      "lesson: varying the start did nothing on its own. The champion also had to be chosen by " +
+      "something that does not hang on the luck of one start, the validation poses or the mean over " +
+      "three starts, because a training signal that varies changes what \"best so far\" means."
+  );
+  p(
+    "The honest conclusion is that, on this problem as posed in the Milestone 1 design, learning can " +
+      "match a tuned rule but has not beaten it. With five numbers in and four bits out, a few " +
+      "thresholds already capture most of what a good reactive policy needs. Learning should pull " +
+      "ahead when the observation is richer than a hand-written rule can exploit, when the correct " +
+      "behaviour depends on history rather than the current frame, or when the objective cannot be " +
+      "broken into simple rules. The route-following result is the first sign of that in this project: " +
+      "given route guidance, a network learns something three thresholds on the beams cannot express."
   );
 
   h2("More learning machinery did not help");
   p(
     "Version 3 delivered the operator Milestone 1 promised and added three gradient-based methods. " +
-      "None of them moved the held-out result. The roulette, tournament and clone-and-mutate operators " +
+      "None of them moved the held-out result; what moved it was a change to how the GA is trained and " +
+      "how its champion is chosen ([[sec:gag]]). The roulette, tournament and clone-and-mutate operators " +
       `are tied on the validation poses (every p ≥ ${fp(v2MinP)}) and on the test poses (Holm-adjusted ` +
       "p = 1). The v2.1 study had found that tournament selection with crossover reduced the " +
       `seed-to-seed spread of training fitness by ${n1(varianceRatio21)} times relative to clone-and-mutate; ` +
@@ -2358,9 +2618,14 @@ return champion`,
 
   h2("Threats to validity");
   li([
-    "**Single map.** Every v3 result comes from the Kadawatha extract. Held-out *poses* and routes " +
-      "test generalisation across initial conditions on that network, not across networks. A second " +
-      "map, Colombo, is bundled but was not evaluated.",
+    "**Two maps from one country.** Every result except the transfer test comes from the Kadawatha " +
+      "extract. Colombo Fort (V9) tests transfer to a second network, but one with the same road " +
+      "classes, mapping conventions and driving side, so it says nothing about other countries.",
+    "**GA-G came after the first test results.** The original controllers had already driven the test " +
+      "poses when GA-G was designed. Its design used training and validation evidence only, and its two " +
+      "test comparisons were fixed before it drove the test poses, but the decision to build it was " +
+      "prompted by those results. Its test result is best read as a second, smaller study on the same " +
+      "poses, which is why the transfer test on poses nobody had seen matters.",
     `**Modest seed counts.** ${M3.config.ga.seeds.length} seeds for the GA operators, DAgger and the ` +
       `hybrid; ${M3.config.dqn.seeds.length} for Double DQN and the ablations; ` +
       `${V6.config.training.seeds.length} for the route champion. The ablation rankings in particular ` +
@@ -2441,15 +2706,16 @@ return champion`,
     [
       "Tune the baselines before fixing the application's defaults and before training the imitation " +
         "learner, so that the teacher and the \"default\" arms are the tuned controllers.",
-      "Train the genetic algorithm from a new start every generation. The application already offers " +
-        "it; the Milestone 1 design's single start is the main reason the champions do not transfer.",
+      "Train the genetic algorithm for generalisation from the start. The Milestone 1 design's single " +
+        "training start was the main reason its champions did not transfer, and GA-G shows what fixing " +
+        "it is worth; it would have been cheaper to design it in than to diagnose its absence.",
       "Lift the training cap, or measure fitness per second, so that best-ever fitness keeps " +
         "discriminating once runs are good.",
       "Record the label distribution of the imitation data and a per-flag confusion matrix, so that " +
         "the accuracy can be read against the majority share.",
       "Give Double DQN its full budget and a reward under which stopping is not cheaper than trying, " +
         "and compare it once against a reference implementation.",
-      "Budget for more seeds and more poses before more variants, and evaluate on a second map.",
+      "Budget for more seeds and more poses before more variants.",
       "Keep the comfort metrics of v2.1 (jerk, steering reversals) in the v3 harness.",
     ],
     true
@@ -2524,7 +2790,7 @@ return champion`,
     `**RQ3.** No. DAgger (${m0(mu4(A.dag))}) and the hybrid (${m0(mu4(A.hyb))}) are tied with ` +
       `neuroevolution, and Double DQN (${m0(mu4(A.dqn))}) is far behind it (against the Milestone 1 ` +
       `operator, Holm-adjusted p = ${fp(rouDqn.pHolm)}, Cliff's delta ${sg(rouDqn.d)}).`,
-    `**RQ4.** Every learned controller falls short of the tuned heuristic (${m0(mu4(A.fsm))} against ` +
+    `**RQ4.** Every learned controller of the original protocol falls short of the tuned heuristic (${m0(mu4(A.fsm))} against ` +
       `at most ${m0(mu4(bestLearned))}; Holm-adjusted p < ${(Math.ceil(vsFsmHolmMax * 100) / 100).toFixed(2)}), and the five that drive ` +
       `cannot be distinguished from the tuned proportional controller (${m0(mu4(A.pid))}) after ` +
       "adjustment. The " +
@@ -2538,21 +2804,31 @@ return champion`,
       `${pct(s6(R6.champ).share.mean, 1)} of the route on average, against ${n0(s6(R6.ap).arrivals)} ` +
       `arrivals for the autopilot and ${gaArr6} for evolution stopped after ` +
       `${V6.config.training.snapshotGeneration} generations.`,
+    `**RQ7.** Yes, as far as matching goes. GA-G drives ${m0(mu4(A.gag))} on the test poses, ` +
+      `${sg(gGa.meanDiff.mean, 0)} m on the Milestone 1 GA (Holm-adjusted p = ${fp(gGa.wilcoxon.pHolm)}) ` +
+      `and level with the heuristic (p = ${fp(gFsm.wilcoxon.pHolm)}); in Colombo it drives ` +
+      `${m0(s9(A.gag).progress.mean)}, against ${m0(s9(A.rou).progress.mean)} for the Milestone 1 GA and ` +
+      `${m0(s9(A.fsm).progress.mean)} for the heuristic. ` +
+      "Random starts alone give nothing; choosing the champion on validation poses or scoring each " +
+      "genome on three starts gives most of the gain on its own.",
   ]);
   p(
-    "Taken together: on this task, at this budget, with these actuators, a hand-written rule is the " +
-      "better engineering choice for driving as far as possible, and the evidence for that is " +
-      "quantitative rather than rhetorical. Learning starts to earn its place once the controller is " +
-      "given information a rule on five beams cannot use, as the route-following result shows."
+    "Taken together: on this task, at this budget, with these actuators, a hand-written rule is as " +
+      "good a choice as the best learned controller for driving as far as possible, and simpler to " +
+      "explain; the evidence for that is quantitative rather than rhetorical. Training the evolved " +
+      "network for generalisation took it from half the heuristic's progress to level with it. " +
+      "Learning starts to earn more than a tie once the controller is given information a rule on five " +
+      "beams cannot use, as the route-following result shows."
   );
   p(
     "Future work follows directly from the limitations, ordered by expected value rather than by ease."
   );
   li(
     [
-      "**Train for generalisation.** Evolve with a new start every generation and evaluate on a second " +
-        "map. The single training start is the largest effect in the study, and the application " +
-        "already supports both remedies.",
+      "**Build on GA-G.** It matches the heuristic but does not beat it, and it still crashes near " +
+        "junctions. A curriculum that raises junction density over the generations, more validation " +
+        "poses for selection and more seeds are the next steps; the 90-generation arm suggests that " +
+        "longer training with validation selection may pay more than extra starts per genome.",
       "**Close the route-following gap.** The champion's failures are collisions at speed; longer " +
         "training, the speed reward the application offers, or imitation of the autopilot with the " +
         "route and speed inputs are the obvious next steps.",
@@ -2727,9 +3003,14 @@ return champion`,
 #    routes, vehicle rules, learning)
 node tests/selfcheck.js
 
-# 2. Full v3 protocol (V0-V6)
+# 2. Full v3 protocol (V0-V7, V9)
 #    -> experiments/results_v3/
 node experiments/v3/run.js
+
+#    Exploratory analysis (V8) and
+#    failure analysis (V10)
+node experiments/v3/eda.js
+node experiments/v3/failures.js
 
 # 3. Every v3 figure from the results
 #    -> experiments/figures_v3/
@@ -3196,6 +3477,28 @@ act(s) {
       tex: "B.~Efron and R.~J. Tibshirani, \\emph{An Introduction to the Bootstrap}. New York: Chapman \\& Hall, 1993.",
     },
     {
+      key: "wilcoxon",
+      text: "F. Wilcoxon, \"Individual comparisons by ranking methods,\" Biometrics Bulletin, vol. 1, no. 6, pp. 80-83, 1945.",
+      tex: "F.~Wilcoxon, ``Individual comparisons by ranking methods,'' \\emph{Biometrics Bulletin}, vol.~1, no.~6, pp. 80--83, 1945.",
+    },
+    {
+      key: "holm",
+      text: "S. Holm, \"A simple sequentially rejective multiple test procedure,\" Scandinavian Journal of Statistics, vol. 6, no. 2, pp. 65-70, 1979.",
+      tex: "S.~Holm, ``A simple sequentially rejective multiple test procedure,'' \\emph{Scandinavian Journal of Statistics}, vol.~6, no.~2, pp. 65--70, 1979.",
+    },
+    {
+      key: "spearman",
+      text: "C. Spearman, \"The proof and measurement of association between two things,\" The American Journal of Psychology, vol. 15, no. 1, pp. 72-101, 1904.",
+      tex: "C.~Spearman, ``The proof and measurement of association between two things,'' \\emph{The American Journal of Psychology}, vol.~15, no.~1, pp. 72--101, 1904.",
+    },
+    {
+      key: "tobin",
+      text:
+        "J. Tobin, R. Fong, A. Ray, J. Schneider, W. Zaremba and P. Abbeel, \"Domain randomization for transferring deep neural networks from simulation to the real world,\" in Proc. IEEE/RSJ Int. Conf. on Intelligent Robots and Systems (IROS), 2017, pp. 23-30.",
+      tex:
+        "J.~Tobin, R.~Fong, A.~Ray, J.~Schneider, W.~Zaremba and P.~Abbeel, ``Domain randomization for transferring deep neural networks from simulation to the real world,'' in \\emph{Proc. IEEE/RSJ Int. Conf. on Intelligent Robots and Systems (IROS)}, 2017, pp. 23--30.",
+    },
+    {
       key: "osm",
       text:
         "OpenStreetMap contributors, \"Planet dump retrieved from planet.openstreetmap.org.\" [Online]. Available: https://www.openstreetmap.org",
@@ -3229,7 +3532,7 @@ act(s) {
       "learned controllers of the original protocol; for the Milestone 1 genetic algorithm against the heuristic, the " +
       `Holm-adjusted p is ${fp(rouFsm.pHolm)} and Cliff's delta ${sg(rouFsm.d)}. ` +
       (V4.summary["GA-G (improved)"]
-        ? `A generalisation-aware variant added at the technical checkpoint (random training starts kept away from the held-out poses, three starts per genome and a champion chosen on validation poses) reaches ${m0(V4.summary["GA-G (improved)"].progress.mean)}, level with the heuristic. `
+        ? `A generalisation-aware variant added at the technical checkpoint (random training starts kept away from the held-out poses, three starts per genome and a champion chosen on validation poses) reaches ${m0(V4.summary["GA-G (improved)"].progress.mean)}, level with the heuristic, and stays level with it in a second city it never saw (${m0(s9(A.gag).progress.mean)} against ${m0(s9(A.fsm).progress.mean)}). `
         : "") +
       "The genetic algorithm " +
       "with roulette selection, uniform crossover and Gaussian mutation, two alternative operators, " +

@@ -917,8 +917,10 @@ class AppEngine {
          this.#forgetRoute();
          this.toast("Your start and destination are cleared: each generation now gets a new route", "info");
       }
-      if (!f || f.apply === "live") this.task?.refreshParams();
-      else this.#schedule(f.apply);
+      // Speed limits also choose between the fastest and the shortest legs, so the user's route is placed again.
+      const relegs = key === "world.speedLimits" && this.userGoal;
+      if ((!f || f.apply === "live") && !relegs) this.task?.refreshParams();
+      else this.#schedule(relegs ? "restart" : f.apply);
       this.emit("config");
    }
 

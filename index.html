@@ -11,7 +11,7 @@
    <link rel="preconnect" href="https://fonts.googleapis.com">
    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-   <link rel="stylesheet" href="style.css?v=12">
+   <link rel="stylesheet" href="style.css?v=13">
    <script>
       // First paint: saved theme (else the OS preference) and sidebar state, so nothing jumps once the app starts.
       // The key must match Config.STORAGE_KEY in core/config.js.
@@ -57,39 +57,43 @@
             <button type="button" role="tab" class="nav-tab" id="tab-drive" aria-controls="sec-drive" aria-selected="true" aria-keyshortcuts="1" title="Drive (1)"><span data-icon="car"></span><span class="nav-label">Drive</span></button>
             <button type="button" role="tab" class="nav-tab" id="tab-map" aria-controls="sec-map" aria-selected="false" tabindex="-1" aria-keyshortcuts="2" title="Map (2)"><span data-icon="map"></span><span class="nav-label">Map</span></button>
             <button type="button" role="tab" class="nav-tab" id="tab-brain" aria-controls="sec-brain" aria-selected="false" tabindex="-1" aria-keyshortcuts="3" title="Brain (3)"><span data-icon="brain"></span><span class="nav-label">Brain</span></button>
+            <button type="button" role="tab" class="nav-tab" id="tab-compare" aria-controls="sec-compare" aria-selected="false" tabindex="-1" aria-keyshortcuts="4" title="Compare (4)"><span data-icon="compare"></span><span class="nav-label">Compare</span></button>
          </div>
 
          <div class="side-body" id="side-body">
             <!-- Drive -->
             <section class="tabpanel" role="tabpanel" id="sec-drive" aria-labelledby="tab-drive" tabindex="-1">
-               <div class="block">
+               <div class="block step">
                   <h2 class="block-title" id="h-mode">Who drives</h2>
+                  <p class="block-lede">Pick who controls the cars. Learners get better on their own; rule-based drivers follow fixed rules.</p>
                   <div class="mode-groups" id="mode-groups"></div>
                   <p class="mode-desc" id="mode-desc"></p>
                   <div class="actions" id="action-row" role="group" aria-label="Run actions"></div>
                </div>
 
-               <div class="block">
+               <div class="block step">
                   <h2 class="block-title" id="h-stats">Live numbers</h2>
+                  <p class="block-lede">How the current run is going. Speed it up with the buttons under the map.</p>
                   <dl class="stat-grid" id="kpis" aria-labelledby="h-stats"></dl>
                   <p class="empty" id="stats-empty">Numbers appear once the run starts.</p>
                   <p class="perf" id="perf"></p>
                </div>
 
-               <div class="block">
-                  <h2 class="block-title" id="h-insights" tabindex="-1">Insights</h2>
-                  <ul class="insights" id="insights" aria-labelledby="h-insights"></ul>
-                  <p class="empty" id="insights-empty">Nothing to flag right now. Suggestions appear here as the run develops.</p>
-               </div>
-
-               <div class="block">
+               <div class="block step">
                   <h2 class="block-title" id="h-chart">Learning curve</h2>
+                  <p class="block-lede">One point per generation or episode. A curve that climbs means the cars are learning.</p>
                   <div class="seg seg-fill" id="chart-tabs" role="group" aria-label="Curve to show"></div>
                   <figure class="chart" id="chart-fig">
                      <figcaption class="chart-title" id="chart-title"></figcaption>
                      <canvas id="chart-canvas" role="img" tabindex="0" aria-label="Learning curve"></canvas>
                   </figure>
                   <p class="empty" id="chart-empty">Curves appear after the first generation or episode finishes.</p>
+               </div>
+
+               <div class="block">
+                  <h2 class="block-title" id="h-insights" tabindex="-1">Insights</h2>
+                  <ul class="insights" id="insights" aria-labelledby="h-insights"></ul>
+                  <p class="empty" id="insights-empty">Nothing to flag right now. Suggestions appear here as the run develops.</p>
                </div>
             </section>
 
@@ -98,9 +102,10 @@
                <!-- Directions: From (A), stops (1, 2, …), To (B); rows are built by the control panel -->
                <div class="block" id="directions">
                   <div class="field-head">
-                     <h2 class="block-title" id="h-dir">Directions</h2>
+                     <h2 class="block-title step-title" id="h-dir">Directions</h2>
                      <span class="mode-chip" title="The simulator drives cars"><span data-icon="car"></span>Car</span>
                   </div>
+                  <p class="block-lede">Set a start and a destination, then press Get directions. The cars then drive that route.</p>
                   <ol class="dir-rows" id="dir-rows" aria-labelledby="h-dir"></ol>
                   <div class="dir-tools">
                      <button type="button" class="btn btn-sm" id="dir-add"><span data-icon="plus"></span>Add stop</button>
@@ -119,7 +124,8 @@
                </div>
 
                <div class="block">
-                  <h2 class="block-title" id="h-place">Place</h2>
+                  <h2 class="block-title step-title" id="h-place">Place</h2>
+                  <p class="block-lede">Jump to another town, or search for any place in Sri Lanka.</p>
                   <form class="search" id="search-form" role="search" aria-labelledby="h-place" novalidate>
                      <label class="label" for="place-search" id="search-label">Search Sri Lanka</label>
                      <div class="search-row">
@@ -151,6 +157,7 @@
 
                <div class="block">
                   <h2 class="block-title" id="h-area">Current area</h2>
+                  <p class="block-lede">The roads loaded right now, and where they came from.</p>
                   <div class="area" id="area">
                      <div class="area-head">
                         <p class="area-name" id="area-name">No map loaded yet</p>
@@ -169,6 +176,7 @@
 
                <div class="block">
                   <h2 class="block-title" id="h-route">Road rules and training route</h2>
+                  <p class="block-lede">How the cars choose and follow routes while they train.</p>
                   <div class="btn-row">
                      <button type="button" class="btn" id="pick-start" aria-pressed="false" aria-label="Set start on the map" title="Click the map to place the start"><span data-icon="flag"></span>Start</button>
                      <button type="button" class="btn" id="random-goal" title="Pick a random destination"><span data-icon="shuffle"></span>Random destination</button>
@@ -179,6 +187,7 @@
 
                <div class="block">
                   <h2 class="block-title" id="h-layers">Layers</h2>
+                  <p class="block-lede">Choose what the map draws.</p>
                   <div class="fields" id="basemap-field"></div>
                   <p class="hint" id="basemap-note" hidden><span id="basemap-why"></span> <a href="https://carto.com/basemaps/apikey" target="_blank" rel="noopener" id="carto-key-link">Get a free key</a></p>
                   <div class="chips" id="layer-chips" role="group" aria-labelledby="h-layers"></div>
@@ -188,7 +197,8 @@
             <!-- Brain -->
             <section class="tabpanel" role="tabpanel" id="sec-brain" aria-labelledby="tab-brain" tabindex="-1" hidden>
                <div class="block">
-                  <h2 class="block-title" id="h-net">Live network</h2>
+                  <h2 class="block-title step-title" id="h-net">Live network</h2>
+                  <p class="block-lede">The brain of the car you're following, live. Lit outputs are the controls it's pressing.</p>
                   <div class="net-view" id="net-view">
                      <canvas id="network-canvas" role="img" aria-label="Neural network of the lead car: sensor inputs on the left, chosen driving action on the right."></canvas>
                      <p class="net-legend" aria-hidden="true">
@@ -206,9 +216,10 @@
 
                <div class="block" id="net-arch">
                   <div class="field-head">
-                     <h2 class="block-title" id="h-arch">Edit the network</h2>
+                     <h2 class="block-title step-title" id="h-arch">Edit the network</h2>
                      <p class="arch-summary" id="arch-summary" aria-live="polite"></p>
                   </div>
+                  <p class="block-lede">Change the inputs or the layers. A change restarts the run with the new shape.</p>
 
                   <p class="label label-gap">Inputs</p>
                   <div class="fields fields-tight" id="arch-inputs"></div>
@@ -228,7 +239,8 @@
                </div>
 
                <div class="block" id="net-brain">
-                  <h2 class="block-title" id="h-brain">Saved brain</h2>
+                  <h2 class="block-title step-title" id="h-brain">Saved brain</h2>
+                  <p class="block-lede">Keep the best network, load one from a file, or go back to the trained champion.</p>
                   <div class="btn-row btn-row-3">
                      <button type="button" class="btn btn-sm" id="brain-save" title="Keep this brain in this browser"><span data-icon="save"></span>Save</button>
                      <button type="button" class="btn btn-sm" id="brain-export" title="Download the brain as a JSON file"><span data-icon="download"></span>Export</button>
@@ -238,6 +250,32 @@
                   <button type="button" class="btn btn-sm btn-block btn-gap btn-danger-quiet" id="brain-reset" aria-describedby="brain-reset-help"><span data-icon="reset"></span><span class="btn-label">Reset to Milestone 1 design</span></button>
                   <p class="hint" id="brain-reset-help">Restores 5 LiDAR beams over 90° reaching 22 m and a 5&#8209;12&#8209;10&#8209;4 network of step units with fresh random weights, and forgets this driver's saved brain. Deep RL gets its own 64,64 ReLU layers.</p>
                   <input type="file" id="brain-file" accept="application/json,.json" hidden>
+               </div>
+            </section>
+
+            <!-- Compare: run drivers one after another and see their numbers side by side -->
+            <section class="tabpanel" role="tabpanel" id="sec-compare" aria-labelledby="tab-compare" tabindex="-1" hidden>
+               <div class="block step">
+                  <h2 class="block-title" id="h-cmp-pick">Pick a driver</h2>
+                  <p class="block-lede">Start with a learner, then try a rule-based driver. Each one keeps its own row in the table below.</p>
+                  <div class="mode-groups" id="cmp-modes"></div>
+               </div>
+
+               <div class="block step">
+                  <h2 class="block-title" id="h-cmp-run">Let it run</h2>
+                  <p class="block-lede" id="cmp-run-hint">Numbers fill in as the cars drive.</p>
+                  <div class="actions" id="cmp-actions" role="group" aria-label="Run actions"></div>
+               </div>
+
+               <div class="block step">
+                  <h2 class="block-title" id="h-cmp-table">Compare</h2>
+                  <p class="block-lede">The latest result of every driver you ran in this session, side by side.</p>
+                  <table class="cmp-table" id="cmp-table" aria-labelledby="h-cmp-table" hidden>
+                     <thead><tr><th scope="col">Driver</th><th scope="col">Result</th><th scope="col">Crashes</th></tr></thead>
+                     <tbody id="cmp-rows"></tbody>
+                  </table>
+                  <p class="empty" id="cmp-empty">Run at least one driver to start the table.</p>
+                  <button type="button" class="btn btn-sm" id="cmp-clear" hidden>Clear the table</button>
                </div>
             </section>
          </div>
@@ -379,7 +417,7 @@
                <div><dt><kbd>F</kbd></dt><dd>Follow the lead car</dd></div>
                <div><dt><kbd>T</kbd></dt><dd>Light or dark theme</dd></div>
                <div><dt><kbd>\</kbd></dt><dd>Collapse or expand the sidebar</dd></div>
-               <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Drive, Map or Brain section</dd></div>
+               <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></dt><dd>Drive, Map, Brain or Compare section</dd></div>
                <div><dt><kbd>G</kbd></dt><dd>Open or close settings</dd></div>
                <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
                <div><dt><kbd>Esc</kbd></dt><dd>Close a menu or drawer, cancel placing a point</dd></div>
@@ -397,6 +435,7 @@
                <input type="checkbox" role="switch" class="switch" id="shortcuts-toggle" checked aria-describedby="shortcuts-help">
             </div>
             <p class="hint" id="shortcuts-help">Turn off if you use speech input or a screen reader's single-key commands.</p>
+            <button type="button" class="btn btn-primary btn-tour" id="tour-start"><span data-icon="tip"></span>Take the guided tour</button>
             <h3 class="help-sub">About</h3>
             <p class="hint">NN-Auto-Car, IN26-S3-CS5998 Capstone Project, Master of Data Science &amp; Artificial Intelligence, University of Moratuwa. Author: <strong>Adhikari A.M.N.D.S.</strong> (Deeghayu Suwahas Adhikari), 258722D. The neural networks, training algorithms, physics and rendering are written from scratch in plain JavaScript, with no libraries. Map data © OpenStreetMap contributors.</p>
          </div>
@@ -408,22 +447,22 @@
    <script src="utils/geometry.js?v=5"></script>
    <script src="utils/spatialGrid.js?v=5"></script>
    <script src="utils/nodeGraph.js?v=5"></script>
-   <script src="utils/pathfinder.js?v=7"></script>
-   <script src="utils/osmImporter.js?v=7"></script>
+   <script src="utils/pathfinder.js?v=8"></script>
+   <script src="utils/osmImporter.js?v=8"></script>
    <script src="utils/geocoder.js?v=2"></script>
    <script src="maps/presets.js?v=5"></script>
-   <script src="core/config.js?v=10"></script>
+   <script src="core/config.js?v=11"></script>
    <script src="ui/theme.js?v=5"></script>
    <script src="simulation/simulationWorld.js?v=5"></script>
    <script src="simulation/brainModel.js?v=5"></script>
    <script src="simulation/lidarArray.js?v=5"></script>
    <script src="simulation/steeringModule.js?v=5"></script>
    <script src="simulation/autonomousVehicle.js?v=5"></script>
-   <script src="simulation/drivingTask.js?v=7"></script>
+   <script src="simulation/drivingTask.js?v=8"></script>
    <script src="simulation/autopilot.js?v=5"></script>
    <script src="simulation/baselines.js?v=5"></script>
    <script src="simulation/pretrained.js?v=6"></script>
-   <script src="simulation/learning/common.js?v=7"></script>
+   <script src="simulation/learning/common.js?v=8"></script>
    <script src="simulation/learning/evolution.js?v=5"></script>
    <script src="simulation/learning/imitation.js?v=5"></script>
    <script src="simulation/learning/dqn.js?v=5"></script>
@@ -433,8 +472,9 @@
    <script src="ui/radarDisplay.js?v=6"></script>
    <script src="ui/neuroVisualizer.js?v=5"></script>
    <script src="ui/charts.js?v=6"></script>
-   <script src="ui/controlPanel.js?v=14"></script>
-   <script src="core/appEngine.js?v=11"></script>
+   <script src="ui/tour.js?v=1"></script>
+   <script src="ui/controlPanel.js?v=15"></script>
+   <script src="core/appEngine.js?v=12"></script>
    <script src="main.js?v=5"></script>
 </body>
 </html>
