@@ -1161,7 +1161,8 @@ function buildContent(D) {
       "as possible, and a minimap shows the whole network.",
     "**The Drive tab** chooses who drives — the four learning modes, the two rule-based baselines, " +
       "the autopilot, manual driving or a showcase of a saved network — and shows live numbers, short " +
-      "insights about what is going wrong, and charts of the learning curve and of how runs ended.",
+      "insights about what is going wrong, and charts of the learning curve and of how runs ended " +
+      "([[fig:runends]]).",
     "**The Map and Brain tabs.** The Map tab holds directions, place search and the task and layer " +
       "settings. The Brain tab draws the live network of the followed car and edits it: beams, " +
       "inputs, hidden layers and activation can be changed while the learned weights are kept, and a " +
@@ -1173,6 +1174,13 @@ function buildContent(D) {
       "sim_overview.png",
       "The delivered application during a neuroevolution run on the Kadawatha map, captured unedited. The sidebar floats over the map; its Drive tab takes the run in numbered steps: who drives, the live numbers and the learning curve (insights appear below when the run gives cause for one). The canvas shows the lead car with its five beams, the surviving cars of the generation as translucent sprites, and red marks where earlier runs ended in a collision; the heads-up display above it gives the speed against the road's limit with a bar that rises and falls with it, the distance driven, the road's route number and type, the generation, and how much of the route the car has driven.",
       true
+    )
+  );
+  B.push(
+    shot(
+      "runends",
+      "run_endings.png",
+      "The learning curve of the Drive tab in its \"How runs ended\" view after 43 generations of the default neuroevolution run on Kadawatha, captured unedited. Each line is the share of a generation's cars whose run ended in a stall, a timeout, with no progress (the lost rule) or in a collision; the legend gives the latest generation. Collisions end most runs from the first generation to the last (77% over the first five generations, 70% over the last ten), stalls stay near a fifth, and no run times out, because the application sets no time limit by default. Endings the chart leaves out, such as reversing or oscillating, make up the rest. The held-out evaluation shows the same pattern ([[fig:termination]])."
     )
   );
   p(
