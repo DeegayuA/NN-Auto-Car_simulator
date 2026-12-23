@@ -8,7 +8,9 @@ Adhikari A.M.N.D.S. (Deeghayu Suwahas Adhikari) · 258722D
 [Live demo](https://auto-car-demo.netlify.app/) ·
 [Milestone 2: Technical Checkpoint (PDF)](Docs/Milestone%202%20-%20Technical%20Checkpoint.pdf) ·
 [Milestone 1: Project Definition (PDF)](Docs/Milestone%201%20-%20Project%20Definition.pdf) ·
-[Final report, draft (PDF)](reports/final-report.pdf)
+[Final report (PDF)](reports/final-report.pdf) ·
+[Final report, IEEE layout (PDF)](reports/final-report-ieee.pdf) ·
+[Demo video (MP4, 4:55)](reports/final-demo-video.mp4)
 
 <p align="center"><img src="experiments/figures_v3/fig_v3_system.svg" alt="System architecture: data pipeline, per-frame agent loop, learners and the headless evaluation" width="760"></p>
 
@@ -201,7 +203,7 @@ relative and match the file names' case.
 | `tests/` | Dependency-free test runner and checks |
 | `tools/` | Map download, pretraining and a screenshot cropper |
 | `report/` | Sources of the final report and of the Milestone 2 document (`report/checkpoint/`) |
-| `reports/`, `Docs/` | Built PDFs: the final report (draft) and the milestone submissions |
+| `reports/`, `Docs/` | The final report (PDF, in two layouts), the demo video with English subtitles, and the milestone submissions |
 
 ## Citation
 

@@ -1,0 +1,349 @@
+1
+00:00:00,000 --> 00:00:03,717
+This is my final capstone
+submission for NN-Auto-Car.
+
+2
+00:00:04,241 --> 00:00:08,299
+It's a control problem on graph
+data: a small neural network,
+
+3
+00:00:08,634 --> 00:00:13,435
+trained by a genetic algorithm,
+learns to drive real Sri Lankan roads,
+
+4
+00:00:13,435 --> 00:00:18,100
+and I compare it with simple hand-written
+rules that see the same things.
+
+5
+00:00:18,736 --> 00:00:24,409
+It's all my own code, with no machine-learning
+library or language model inside.
+
+6
+00:00:25,223 --> 00:00:27,342
+The roads come from OpenStreetMap.
+
+7
+00:00:27,850 --> 00:00:30,442
+This is Kadawatha in Sri Lanka,
+
+8
+00:00:30,442 --> 00:00:34,902
+and I kept Colombo Fort aside to test
+on a city the cars never trained in.
+
+9
+00:00:35,282 --> 00:00:41,489
+The other data is generated live: each
+car's five range sensors, every frame.
+
+10
+00:00:42,329 --> 00:00:45,934
+Map data is messy, so the
+app cleans it on every load.
+
+11
+00:00:46,380 --> 00:00:51,861
+It cuts the map to the area, merges
+points that sit on top of each other,
+
+12
+00:00:51,861 --> 00:00:56,044
+simplifies the roads, joins
+junctions that almost meet,
+
+13
+00:00:56,044 --> 00:00:59,129
+and drops pieces that aren't connected.
+
+14
+00:00:59,129 --> 00:01:03,449
+That leaves about 5,400 nodes
+and 230 kilometres of road.
+
+15
+00:01:04,264 --> 00:01:06,669
+Looking at the data
+changed some decisions.
+
+16
+00:01:07,185 --> 00:01:12,497
+Junctions come about every 70 metres,
+and one in eight nodes is a dead end,
+
+17
+00:01:12,497 --> 00:01:18,006
+so cars are scored on how far they get
+along the network, not on distance driven.
+
+18
+00:01:18,818 --> 00:01:20,297
+This is how it fits together.
+
+19
+00:01:20,862 --> 00:01:24,987
+Every frame, each car looks,
+decides, moves and gets scored,
+
+20
+00:01:24,987 --> 00:01:29,201
+and the same code runs in the
+browser and in a headless runner,
+
+21
+00:01:29,201 --> 00:01:32,560
+so every number in the
+report can be regenerated.
+
+22
+00:01:33,381 --> 00:01:34,740
+Here's that loop, live.
+
+23
+00:01:35,205 --> 00:01:38,232
+Each car has five beams,
+twenty-two metres long.
+
+24
+00:01:38,553 --> 00:01:44,127
+Those five numbers go into a small network,
+and its four outputs switch forward,
+
+25
+00:01:44,127 --> 00:01:46,364
+left, right and reverse on or off.
+
+26
+00:01:46,761 --> 00:01:50,105
+The score is how far along
+the roads a car gets.
+
+27
+00:01:50,913 --> 00:01:53,379
+I wrote the genetic algorithm myself.
+
+28
+00:01:53,878 --> 00:01:58,127
+The best two cars carry over, parents
+are picked with a roulette wheel,
+
+29
+00:01:58,127 --> 00:02:01,108
+and the children are mixed
+and slightly mutated.
+
+30
+00:02:01,631 --> 00:02:04,078
+This is that code, from the repository.
+
+31
+00:02:04,918 --> 00:02:09,664
+My baseline is the Milestone 1
+design: a hundred cars a generation,
+
+32
+00:02:09,664 --> 00:02:13,730
+thirty generations, all
+from the same starting spot.
+
+33
+00:02:14,304 --> 00:02:16,863
+Here it is learning at
+sixteen times speed.
+
+34
+00:02:17,332 --> 00:02:20,848
+The chart on the left shows
+how each generation's runs end,
+
+35
+00:02:20,848 --> 00:02:23,318
+and most of them end in a crash.
+
+36
+00:02:24,139 --> 00:02:27,182
+I compare it with drivers
+that use the same sensors.
+
+37
+00:02:27,695 --> 00:02:32,488
+First, a finite-state machine,
+tuned on separate starting points.
+
+38
+00:02:33,293 --> 00:02:35,378
+Then a proportional steering controller.
+
+39
+00:02:38,292 --> 00:02:42,597
+And an autopilot that reads the
+map, just to show what's possible.
+
+40
+00:02:43,407 --> 00:02:44,794
+The baseline had a problem.
+
+41
+00:02:45,123 --> 00:02:51,566
+From its own start it drove over 1,600
+metres, but from new starts only about 300.
+
+42
+00:02:52,041 --> 00:02:53,716
+It had memorised one road.
+
+43
+00:02:54,277 --> 00:02:57,186
+So my improved version,
+GA-G, changes three things:
+
+44
+00:02:57,186 --> 00:03:02,435
+every generation starts somewhere new,
+each car is scored on three starts,
+
+45
+00:03:02,435 --> 00:03:06,503
+and the champion is picked
+on a separate validation set.
+
+46
+00:03:07,357 --> 00:03:12,346
+On forty test starts it had never seen,
+GA-G drives just over a kilometre,
+
+47
+00:03:12,346 --> 00:03:16,053
+about twice as far as the baseline,
+and the difference is significant.
+
+48
+00:03:16,701 --> 00:03:20,329
+That's level with the
+tuned rule-based driver.
+
+49
+00:03:20,329 --> 00:03:24,944
+Random starts alone didn't help;
+picking the champion on validation,
+
+50
+00:03:24,944 --> 00:03:27,314
+or scoring on three starts, did.
+
+51
+00:03:27,314 --> 00:03:31,991
+And in Colombo, which it never saw,
+it still drives about 870 metres,
+
+52
+00:03:31,991 --> 00:03:34,673
+against roughly 450 for the baseline.
+
+53
+00:03:35,507 --> 00:03:37,921
+The baseline mostly crashes at junctions.
+
+54
+00:03:38,339 --> 00:03:42,233
+Six in ten of its crashes are
+within fifteen metres of one,
+
+55
+00:03:42,233 --> 00:03:44,750
+though only a fifth of
+the road is that close.
+
+56
+00:03:45,351 --> 00:03:49,136
+GA-G's crashes look more
+like the rule-based driver's.
+
+57
+00:03:49,449 --> 00:03:52,321
+The learned drivers also
+flick the steering a lot,
+
+58
+00:03:52,321 --> 00:03:55,024
+which costs comfort more than distance.
+
+59
+00:03:55,820 --> 00:03:56,993
+There are real limits.
+
+60
+00:03:57,403 --> 00:04:01,942
+It's my own simplified simulator,
+tested on two Sri Lankan maps,
+
+61
+00:04:01,942 --> 00:04:05,437
+with no other traffic and
+only five sensors per car.
+
+62
+00:04:05,902 --> 00:04:09,750
+And because I built GA-G after
+seeing the first test results,
+
+63
+00:04:09,750 --> 00:04:12,338
+the Colombo test is
+the fairer check of it.
+
+64
+00:04:13,031 --> 00:04:16,435
+The trade-off I chose was
+transparency over realism:
+
+65
+00:04:16,435 --> 00:04:19,183
+every number can be traced and re-run.
+
+66
+00:04:20,001 --> 00:04:20,962
+It's all repeatable.
+
+67
+00:04:21,465 --> 00:04:26,138
+There are no libraries to
+install, every run is seeded,
+
+68
+00:04:26,138 --> 00:04:32,135
+it all ran on one laptop CPU, the map
+data is public, and the splits are fixed:
+
+69
+00:04:32,135 --> 00:04:37,002
+twenty validation and forty test
+starts, plus forty in Colombo.
+
+70
+00:04:37,002 --> 00:04:41,940
+All 1,520 stored test runs came
+out identical when I reran them,
+
+71
+00:04:41,940 --> 00:04:44,480
+and 375 automated checks pass.
+
+72
+00:04:45,263 --> 00:04:49,078
+The code is on GitHub, the
+app is live on Netlify,
+
+73
+00:04:49,078 --> 00:04:52,351
+and the final report has
+every number in this video.
+
+74
+00:04:52,872 --> 00:04:54,800
+Thanks for watching.
+
