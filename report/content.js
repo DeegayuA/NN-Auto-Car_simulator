@@ -3518,11 +3518,11 @@ act(s) {
   return {
     title:
       "End-to-End Implementation of a Neuro-Evolutionary Autonomous Navigational System: A Capstone Project in Applied AI",
-    subtitle: "Final report (draft)",
+    subtitle: "Final report",
     author: "Adhikari A.M.N.D.S. (Deeghayu Suwahas Adhikari), 258722D",
     affiliation: "Master of Data Science & Artificial Intelligence, University of Moratuwa",
-    footer: "Adhikari A.M.N.D.S. (258722D) · CS5998 Final report (draft)",
-    runningHead: "Capstone Project Final Report: IN26-S3-CS5998, November 2026",
+    footer: "Adhikari A.M.N.D.S. (258722D) · CS5998 Final report",
+    runningHead: "Capstone Project Final Report: IN26-S3-CS5998, December 2026",
     runningRight: git.stamp,
     keywords:
       "Neuroevolution, genetic algorithms, imitation learning, deep reinforcement learning, autonomous vehicles, OpenStreetMap, silent failure, reproducibility, comparative evaluation",
